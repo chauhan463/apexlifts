@@ -3,39 +3,52 @@
   max-width: 700px;
 }
 
-/* Hero */
 .hero {
-  margin-bottom: 28px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 
 .heading {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(1.9rem, 5vw, 2.75rem);
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+  font-weight: 900;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-.heading span { color: var(--orange); }
+.goal { font-size: 0.88rem; color: var(--muted2); }
 
-.tag {
-  font-size: 0.82rem;
-  color: var(--muted);
-  margin-top: 6px;
+.settingsBtn,
+.settings button {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.settingsBtn:hover,
+.settings button:hover { border-color: var(--orange); }
+
+.settings {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 18px;
 }
+.settings button { flex: 1 1 180px; }
+.settings .danger { color: var(--orange); }
 
-.tag::before {
-  content: '';
-  display: inline-block;
-  width: 18px;
-  height: 1px;
-  background: var(--orange);
-}
+.explain { margin-bottom: 16px; font-size: 0.84rem; color: var(--muted2); }
+
+.next { width: 100%; margin-bottom: 18px; }
 
 /* Stats grid */
 .statsGrid {
@@ -223,9 +236,6 @@
 @media (max-width: 480px) {
   .wrap { padding: 0 2px; }
 
-  .hero { margin-bottom: 20px; padding-bottom: 16px; }
-  .heading { font-size: clamp(1.6rem, 8vw, 2.4rem); }
-  .tag { font-size: 0.76rem; }
 
   .statNum  { font-size: 1.45rem; }
   .statUnit { font-size: 0.58rem; }
@@ -244,7 +254,6 @@
 }
 
 @media (max-width: 360px) {
-  .heading { font-size: clamp(1.4rem, 7.5vw, 1.8rem); }
   .statsGrid { grid-template-columns: 1fr 1fr; }
   .tabBtn { padding: 10px 10px; font-size: 0.68rem; letter-spacing: 0.02em; }
 }

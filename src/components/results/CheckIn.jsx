@@ -104,7 +104,7 @@ export default function CheckIn({ form, results, userId, onApplyRecalibration })
           <span className={styles.toggleSub}>
             {history.length > 0
               ? `${history.length} check-in${history.length > 1 ? "s" : ""} recorded — come back weekly to track adaptation`
-              : "Come back after 7 days — recalibrate your TDEE with real data"}
+              : "Weigh in after 7 days to fine-tune your calories"}
           </span>
         </div>
         <span className={styles.toggleChevron}>{open ? "▲" : "▼"}</span>
@@ -182,7 +182,7 @@ export default function CheckIn({ form, results, userId, onApplyRecalibration })
                     <span>{fmt(calc.actualChangeKg)} {unit} × 7,700 ÷ 7 = <strong>{fmtKcal(calc.realSurplusDay)} kcal/day</strong></span>
                   </div>
                   <div className={`${styles.workingRow} ${styles.workingCalc}`}>
-                    <span>Real TDEE</span>
+                    <span>Real daily burn</span>
                     <span>{results.targetCals} − ({fmtKcal(calc.realSurplusDay)}) = <strong className={styles.orange}>{calc.realTDEE.toLocaleString()} kcal</strong></span>
                   </div>
                 </div>
@@ -201,7 +201,7 @@ export default function CheckIn({ form, results, userId, onApplyRecalibration })
                   </span>
                 </div>
                 <div className={styles.verdictRight}>
-                  <div className={styles.verdictLabel}>Your real TDEE</div>
+                  <div className={styles.verdictLabel}>Your real daily burn</div>
                   <div className={`${styles.verdictNum} ${styles.orange}`}>{calc.realTDEE.toLocaleString()}</div>
                   <div className={styles.verdictUnit}>kcal maintenance</div>
                 </div>
@@ -213,7 +213,7 @@ export default function CheckIn({ form, results, userId, onApplyRecalibration })
                 <div className={styles.newTargetNum}>{calc.adjustedTarget.toLocaleString()} <span>kcal / day</span></div>
                 <p className={styles.newTargetNote}>
                   {calc.tdeeDiff === 0
-                    ? "Your TDEE estimate was accurate. Keep going — no adjustment needed."
+                    ? "Your estimate was accurate. Keep going — no adjustment needed."
                     : calc.tdeeDiff < 0
                       ? `Your body burns ${Math.abs(calc.tdeeDiff)} kcal less than the formula predicted. Dropping to ${calc.adjustedTarget} kcal maintains the same ${isDeficit ? "deficit" : "surplus"}.`
                       : `Your body burns ${Math.abs(calc.tdeeDiff)} kcal more than the formula predicted. You can eat ${calc.adjustedTarget} kcal and still hit the same ${isDeficit ? "deficit" : "surplus"}.`
@@ -248,7 +248,7 @@ export default function CheckIn({ form, results, userId, onApplyRecalibration })
                 <div className={`${styles.histRow} ${styles.histHead}`}>
                   <span>Date</span>
                   <span>Weight</span>
-                  <span>Real TDEE</span>
+                  <span>Real daily burn</span>
                   <span>Target</span>
                   <span>Drift</span>
                 </div>

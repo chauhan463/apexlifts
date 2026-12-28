@@ -207,7 +207,7 @@ export const analyseDeficitHistory = (form, results) => {
   } else if (weeks <= 4) {
     goods.push("1–4 weeks in — too early for significant metabolic adaptation. Focus on consistency and hitting your protein target every day.");
   } else if (weeks <= 8) {
-    warns.push(`~6 weeks in — mild metabolic adaptation may have started (~5% TDEE reduction, estimated ${adaptedTDEE} kcal actual maintenance). If weight loss has stalled for 2+ weeks, take a 1-week diet break at ${results.tdee} kcal before continuing.`);
+    warns.push(`~6 weeks in — mild metabolic adaptation may have started (burning ~5% less a day, estimated ${adaptedTDEE} kcal actual maintenance). If weight loss has stalled for 2+ weeks, take a 1-week diet break at ${results.tdee} kcal before continuing.`);
     dietBreak = {
       reason: "Mild adaptation detected",
       cals: results.tdee,
@@ -215,7 +215,7 @@ export const analyseDeficitHistory = (form, results) => {
       after: `Return to ${results.targetCals} kcal after the break`,
     };
   } else if (weeks <= 12) {
-    alerts.push(`~10 weeks in — significant metabolic adaptation likely (~8% TDEE reduction). Your actual maintenance is now closer to ${adaptedTDEE} kcal, not ${results.tdee}. A 1–2 week diet break at ${adaptedTDEE} kcal is strongly recommended before your next cut phase.`);
+    alerts.push(`~10 weeks in — significant metabolic adaptation likely (burning ~8% less a day). Your actual maintenance is now closer to ${adaptedTDEE} kcal, not ${results.tdee}. A 1–2 week diet break at ${adaptedTDEE} kcal is strongly recommended before your next cut phase.`);
     dietBreak = {
       reason: "Significant adaptation — diet break recommended",
       cals: adaptedTDEE,
@@ -371,7 +371,7 @@ export const analyseMaintenanceHistory = (form, results) => {
   let protocol = null;
 
   if (weeks === 0) {
-    goods.push("Starting maintenance — take 2–3 weeks to establish your true maintenance baseline. Your calculated TDEE is an estimate; track weight daily and adjust by ±100 kcal if you're consistently losing or gaining.");
+    goods.push("Starting maintenance — take 2–3 weeks to establish your true maintenance baseline. Your calculated maintenance is an estimate; track weight daily and adjust by ±100 kcal if you're consistently losing or gaining.");
   } else if (weeks <= 4) {
     goods.push("1–4 weeks in maintenance — use this phase to establish your real calorie baseline. If weight is drifting, adjust your intake by 100 kcal in the appropriate direction.");
   } else if (weeks <= 12) {

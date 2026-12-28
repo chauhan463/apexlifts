@@ -69,6 +69,7 @@ export default function TrainingPlan({ form, results, userId }) {
   const [loading, setLoading]           = useState(true);
   const [selectedDays, setSelectedDays] = useState([]);
   const [plan, setPlan]                 = useState(null);
+  const [editing, setEditing]           = useState(false); // changing the days of an existing plan
 
   useEffect(() => {
     let cancelled = false;
@@ -86,75 +87,81 @@ export default function TrainingPlan({ form, results, userId }) {
       ds.includes(d) ? ds.filter((x) => x !== d) : [...ds, d]
     );
 
+  const cancelEditing = () => {
+    setSelectedDays(plan.map((p) => p.day));
+    setEditing(false);
+  };
+
   const generate = async () => {
     if (!selectedDays.length) return;
     // Sort days in Mon→Sun order
     const ordered = DAYS.filter(d => selectedDays.includes(d));
     const sessions = buildPlan(ordered, form.goal);
     setPlan(sessions);
+    setEditing(false);
     await savePlan(userId, { goal: form.goal, selectedDays: ordered, sessions });
   };
 
   if (loading) {
     return (
       <div>
-        <div className="section-label">Training split</div>
-        <p className={styles.desc}>Loading your split…</p>
+        <p className={styles.desc}>Loading your training plan…</p>
+      </div>
+    );
+  }
+
+  if (!plan || editing) {
+    const count = selectedDays.length;
+    return (
+      <div>
+        <div className="section-label">Training days</div>
+        <p className={styles.desc}>Which days can you train? We&apos;ll build your workouts around them.</p>
+
+        <div className={styles.dayGrid}>
+          {DAYS.map((d) => (
+            <button
+              type="button"
+              key={d}
+              aria-pressed={selectedDays.includes(d)}
+              className={`${styles.dayBtn}${selectedDays.includes(d) ? ` ${styles.dayOn}` : ""}`}
+              onClick={() => toggleDay(d)}
+            >
+              {d}
+              <span className={styles.dayCheck} aria-hidden="true">
+                {selectedDays.includes(d) ? "✓" : "+"}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {count > 0 && <p className={styles.patternHint}>{SEQUENCE_LABELS[count]}</p>}
+
+        <button type="button" className="btn btn-primary" disabled={!count} onClick={generate}>
+          {count ? `Build my ${count}-day plan` : "Pick at least one day"}
+        </button>
+        {editing && (
+          <button type="button" className="btn btn-ghost" onClick={cancelEditing}>Keep my current plan</button>
+        )}
       </div>
     );
   }
 
   return (
     <div>
-      <div className="section-label">Training split</div>
-      <p className={styles.desc}>
-        Select your available days and get a personalised weekly plan built around your goal.
-      </p>
-
-      <div className={styles.dayGrid}>
-        {DAYS.map((d) => (
-          <button
-            type="button"
-            key={d}
-            aria-pressed={selectedDays.includes(d)}
-            className={`${styles.dayBtn}${selectedDays.includes(d) ? ` ${styles.dayOn}` : ""}`}
-            onClick={() => toggleDay(d)}
-          >
-            {d}
-            <span className={styles.dayCheck} aria-hidden="true">
-              {selectedDays.includes(d) ? "✓" : "+"}
-            </span>
-          </button>
+      <div className={styles.planOut}>
+        <div className={styles.planLabel}>{SEQUENCE_LABELS[plan.length] || ""}</div>
+        {plan.map(({ day, session }) => (
+          <div className={styles.planDay} key={day}>
+            <div className={styles.planDayName}>{day} — <span>{session.name}</span></div>
+            <ul className={styles.planExList}>
+              {session.exercises.map((ex) => (
+                <li key={ex}>{ex}</li>
+              ))}
+            </ul>
+          </div>
         ))}
       </div>
-
-      {selectedDays.length > 0 && (
-        <p className={styles.patternHint}>{SEQUENCE_LABELS[selectedDays.length]}</p>
-      )}
-
-      <button
-        className="btn btn-primary btn-sm"
-        disabled={!selectedDays.length}
-        onClick={generate}
-      >
-        {`Build ${selectedDays.length ? selectedDays.length + "-day" : ""} split →`}
-      </button>
-
-      {plan && (
-        <div className={styles.planOut}>
-          <div className={styles.planLabel}>{SEQUENCE_LABELS[plan.length] || ""}</div>
-          {plan.map(({ day, session }) => (
-            <div className={styles.planDay} key={day}>
-              <div className={styles.planDayName}>{day} — <span>{session.name}</span></div>
-              <ul className={styles.planExList}>
-                {session.exercises.map((ex) => (
-                  <li key={ex}>{ex}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
+      <button type="button" className="btn btn-ghost" onClick={() => setEditing(true)}>Change my training days</button>
     </div>
   );
 }

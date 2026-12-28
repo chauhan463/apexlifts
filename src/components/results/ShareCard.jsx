@@ -72,7 +72,7 @@ const drawCard = (canvas, form, results, format) => {
   ctx.fillStyle = "#f2f0ec";
   ctx.fillText(name, 80, topPad + (isStory ? 230 : 192));
   ctx.fillStyle = "#ff5c00";
-  ctx.fillText("Blueprint.", 80, topPad + (isStory ? 344 : 288));
+  ctx.fillText("Plan.", 80, topPad + (isStory ? 344 : 288));
 
   // Goal tag
   ctx.font = `600 30px ${bodyFont}`;
@@ -139,7 +139,7 @@ const drawCard = (canvas, form, results, format) => {
 
 const triggerDownload = (canvas, format) => {
   const link = document.createElement("a");
-  link.download = `apex-lifts-blueprint-${format}.png`;
+  link.download = `apex-lifts-plan-${format}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
 };
@@ -160,11 +160,11 @@ export default function ShareCard({ form, results }) {
     if (typeof navigator.share === "function") {
       canvas.toBlob((blob) => {
         if (!blob) { triggerDownload(canvas, format); return; }
-        const file = new File([blob], `apex-lifts-blueprint-${format}.png`, { type: "image/png" });
+        const file = new File([blob], `apex-lifts-plan-${format}.png`, { type: "image/png" });
         navigator
           .share({
             files: [file],
-            title: `${form.name ? form.name + "'s" : "My"} Apex.Lifts Blueprint`,
+            title: `${form.name ? form.name + "'s" : "My"} Apex.Lifts plan`,
             text: `${results.targetCals} kcal · ${results.proteinG}g protein — get yours free at apexlifts.vercel.app`,
           })
           .catch(() => triggerDownload(canvas, format));
@@ -179,7 +179,7 @@ export default function ShareCard({ form, results }) {
   return (
     <div className={styles.wrap}>
       <div className={styles.topBar}>
-        <div className="section-label" style={{ marginBottom: 0, flex: 1 }}>Shareable Blueprint Card</div>
+        <div className="section-label" style={{ marginBottom: 0, flex: 1 }}>Share card</div>
         <div className={styles.formatToggle} role="group" aria-label="Card format">
           <button
             type="button"
@@ -204,7 +204,7 @@ export default function ShareCard({ form, results }) {
 
       <button type="button" className={`btn btn-primary ${styles.shareBtn}`} onClick={handleShare}>
         <span>{isMobile ? "📲" : "⬇️"}</span>{" "}
-        {isMobile ? "Share my blueprint" : `Download ${format === "story" ? "Story" : "Post"} Card`}
+        {isMobile ? "Share my plan" : `Download ${format === "story" ? "Story" : "Post"} Card`}
       </button>
       <p className={styles.hint}>
         {format === "story" ? "1080×1920px · Instagram Stories & Reels" : "1080×1080px · Square post & WhatsApp"}

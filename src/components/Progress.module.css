@@ -112,7 +112,7 @@
 .records thead th { padding-top: 0; font-size: 0.76rem; color: var(--muted2); }
 .records td { white-space: nowrap; }
 .records tbody tr:last-child > * { border-bottom: none; }
-.records + button { margin-top: 12px; }
+.tableNote { margin-top: 12px; font-size: 0.78rem; color: var(--muted2); }
 
 @media (max-width: 780px) {
   .grid { grid-template-columns: 1fr; }

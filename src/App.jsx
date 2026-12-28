@@ -102,7 +102,8 @@ export default function App() {
   });
   const [profile,        setProfile]        = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
-  const [resultsTab,     setResultsTab]     = useState(undefined);
+  const [planTab,        setPlanTab]        = useState(undefined);
+  const [isNewPlan,      setIsNewPlan]      = useState(false); // just finished the questions
 
   // Load profile whenever active account/mode changes (including guest localStorage or signed-in Supabase).
   useEffect(() => {
@@ -134,6 +135,9 @@ export default function App() {
     return () => { cancelled = true; };
   }, [activeUserId, realUserId, isDemo, showToast]);
 
+  // Start each screen at the top instead of wherever the last one was scrolled.
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [step]);
+
   // Persist the in-progress wizard session locally
   useEffect(() => {
     if (step < 1 || step > 3) return;
@@ -157,8 +161,10 @@ export default function App() {
         setProfile(newProfile);
         await saveProfile(activeUserId, newProfile);
         localStorage.removeItem(SESSION_KEY);
+        setPlanTab(undefined);
+        setIsNewPlan(true);
         setStep(4);
-        showToast(realUserId ? "Blueprint saved ✓" : "Blueprint ready — sign in anytime to sync");
+        showToast(realUserId ? "Plan saved ✓" : "Your plan is ready ✓");
       } catch {
         setError("Something went wrong — please check your inputs.");
       }
@@ -228,11 +234,12 @@ export default function App() {
     setStep(1);
   };
 
-  const handleViewBlueprint = (tab) => {
+  const handleViewPlan = (tab) => {
     if (!profile) return;
     setForm(profile.form);
     setResults(profile.results);
-    setResultsTab(tab);
+    setPlanTab(tab);
+    setIsNewPlan(false);
     setStep(4);
   };
 
@@ -241,8 +248,8 @@ export default function App() {
     if (navId === "home") { setStep(0); return; }
     if (navId === "workout") { setStep(profile ? 5 : 0); return; }
     if (navId === "progress") { setStep(profile ? 6 : 0); return; }
-    if (navId === "blueprint") {
-      if (profile) handleViewBlueprint();
+    if (navId === "plan") {
+      if (profile) handleViewPlan();
       else setStep(0);
     }
   };
@@ -275,7 +282,7 @@ export default function App() {
     showToast("Signed out");
   };
 
-  const activeNav = step === 6 ? "progress" : step === 5 ? "workout" : step === 4 ? "blueprint" : "home";
+  const activeNav = step === 6 ? "progress" : step === 5 ? "workout" : step === 4 ? "plan" : "home";
 
   if (authLoading) {
     return (
@@ -345,8 +352,7 @@ export default function App() {
               userId={activeUserId}
               isDemo={isDemo}
               isGuest={isGuest}
-              onViewBlueprint={handleViewBlueprint}
-              onEditStats={handleEditStats}
+              onViewPlan={handleViewPlan}
               onViewProgress={() => setStep(6)}
               onLogWorkout={() => setStep(5)}
               onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
@@ -356,7 +362,6 @@ export default function App() {
               onStart={() => setStep(1)}
               onTryDemo={handleTryDemo}
               savedSession={savedSession}
-              stepNames={STEP_NAMES}
               onContinue={handleContinueSaved}
               onStartFresh={handleStartFresh}
             />
@@ -387,6 +392,7 @@ export default function App() {
 
         {step === 4 && results && (
           <Results
+            key={`${planTab}-${isNewPlan}`}
             form={form}
             results={results}
             userId={activeUserId}
@@ -395,8 +401,9 @@ export default function App() {
             onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
             onRestart={() => setConfirmResetOpen(true)}
             onApplyRecalibration={handleApplyRecalibration}
-            onBackToDashboard={() => setStep(0)}
-            initialTab={resultsTab}
+            onEditStats={handleEditStats}
+            initialTab={planTab}
+            isNew={isNewPlan}
           />
         )}
 
@@ -405,7 +412,7 @@ export default function App() {
             profile={profile}
             userId={activeUserId}
             onBack={() => setStep(0)}
-            onBuildPlan={() => handleViewBlueprint("Training")}
+            onBuildPlan={() => handleViewPlan("Training")}
           />
         )}
 
@@ -414,7 +421,7 @@ export default function App() {
             profile={profile}
             userId={activeUserId}
             onLogWorkout={() => setStep(5)}
-            onCheckIn={() => handleViewBlueprint("Tools")}
+            onCheckIn={() => handleViewPlan("Tools")}
           />
         )}
       </main>
@@ -424,7 +431,7 @@ export default function App() {
       <ConfirmModal
         open={confirmResetOpen}
         title="Reset your current plan?"
-        message="This clears your current calorie & macro blueprint so you can start fresh. Your workout history stays intact."
+        message="This clears your stats, goal and calorie targets so you can start again. Your logged workouts stay saved."
         confirmLabel="Reset Plan"
         cancelLabel="Keep Plan"
         destructive

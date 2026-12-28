@@ -11,7 +11,7 @@ import { analyseGoalHistory } from "../../utils/calculations";
 
 const SURPLUS_GOALS = ["Build muscle", "Improve performance"];
 
-const TABS = ["Overview", "Nutrition", "Training", "Tools"];
+const TABS = ["Training", "Overview", "Nutrition", "Tools"];
 
 // Animates 0 → value on mount — makes the results reveal feel alive
 function useCountUp(target, duration = 700) {
@@ -56,10 +56,12 @@ export default function Results({
   onSaveAccount,
   onRestart,
   onApplyRecalibration,
-  onBackToDashboard,
+  onEditStats,
   initialTab,
+  isNew, // just finished the questions, so lead with the numbers
 }) {
-  const [tab, setTab] = useState(initialTab || "Overview");
+  const [tab, setTab] = useState(initialTab || (isNew ? "Overview" : "Training"));
+  const [menuOpen, setMenuOpen] = useState(false);
   const { tdee, targetCals, proteinG, carbG, fatG } = results;
 
   // Calorie share per macro (not gram share — fat is 9 kcal/g, protein/carbs are 4)
@@ -82,19 +84,34 @@ export default function Results({
 
       {/* ── Hero ── */}
       <div className={styles.hero}>
-        <h2 className={styles.heading}>
-          {form.name ? <>{form.name}'s <span>Blueprint.</span></> : <>Your <span>Blueprint.</span></>}
-        </h2>
-        <div className={styles.tag}>
-          {form.goal} · {form.job || ""}
+        <div>
+          <h1 className={styles.heading}>{form.name ? `${form.name}'s plan` : "Your plan"}</h1>
+          <p className={styles.goal}>{form.goal}</p>
         </div>
+        <button
+          type="button"
+          className={styles.settingsBtn}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          Settings
+        </button>
       </div>
+
+      {menuOpen && (
+        <div className={styles.settings}>
+          <button type="button" onClick={onEditStats}>Edit my stats and goal</button>
+          <button type="button" className={styles.danger} onClick={onRestart}>Reset plan</button>
+        </div>
+      )}
 
       {/* ── Tabs ── */}
       <div className={styles.tabs}>
         {TABS.map((t) => (
           <button
             key={t}
+            type="button"
+            aria-pressed={tab === t}
             className={`${styles.tabBtn} ${tab === t ? styles.tabActive : ""}`}
             onClick={() => setTab(t)}
           >
@@ -112,9 +129,9 @@ export default function Results({
           <div className={styles.statsGrid}>
             {[
               { n: targetCals,     u: "kcal / day", l: "Target calories"    },
-              { n: tdee,           u: "kcal / day", l: "Maintenance (TDEE)" },
+              { n: tdee,           u: "kcal / day", l: "Maintenance" },
               { n: proteinG,       u: "g / day",    l: "Protein target"     },
-              { n: deficitSurplus, u: "kcal / day", l: "Deficit / Surplus"  },
+              { n: deficitSurplus, u: "kcal / day", l: "vs maintenance"     },
             ].map((s, i) => (
               <div className={styles.statTile} key={i}>
                 <div className={styles.statNum}><CountUp value={s.n} /></div>
@@ -123,6 +140,16 @@ export default function Results({
               </div>
             ))}
           </div>
+
+          <p className={styles.explain}>
+            Maintenance is what your body burns in a day. Eat less than that to lose weight, or more to gain.
+          </p>
+
+          {isNew && (
+            <button type="button" className={`btn btn-primary ${styles.next}`} onClick={() => setTab("Training")}>
+              Next: my training days
+            </button>
+          )}
 
           {results.deficitStep && (
             <DeficitStep deficitStep={results.deficitStep} tdee={tdee} goal={form.goal} />
@@ -172,27 +199,19 @@ export default function Results({
       {/* ── Tools ── */}
       {tab === "Tools" && (
         <div className={styles.tabPanel}>
-          <ShareCard form={form} results={results} />
-          <hr className="divider" />
           <CheckIn form={form} results={results} userId={userId} onApplyRecalibration={onApplyRecalibration} />
+          <hr className="divider" />
+          <ShareCard form={form} results={results} />
         </div>
       )}
 
-      <div className={styles.footer}>
-        {(isGuest || isDemo) && onSaveAccount && (
-          <button type="button" className="btn btn-primary" onClick={onSaveAccount}>
-            {isDemo ? "Create My Own Free Plan →" : "Save Plan & Track Progress →"}
+      {(isGuest || isDemo) && onSaveAccount && (
+        <div className={styles.footer}>
+          <button type="button" className="btn btn-ghost" onClick={onSaveAccount}>
+            {isDemo ? "Create my own plan" : "Save my plan to an account"}
           </button>
-        )}
-        {onBackToDashboard && (
-          <button type="button" className="btn btn-ghost" onClick={onBackToDashboard}>
-            ← Dashboard
-          </button>
-        )}
-        <button type="button" className="btn btn-ghost" onClick={onRestart}>
-          Reset Plan
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

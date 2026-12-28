@@ -4,7 +4,7 @@ const NAV_ITEMS = [
   { id: "home",      label: "Home",      icon: "⌂" },
   { id: "workout",   label: "Workout",   icon: "🏋" },
   { id: "progress",  label: "Progress",  icon: "📈" },
-  { id: "blueprint", label: "Blueprint", icon: "◈" },
+  { id: "plan",      label: "Plan",      icon: "📋" },
 ];
 
 export default function Header({

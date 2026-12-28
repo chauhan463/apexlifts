@@ -63,7 +63,7 @@ export default function StepLifestyle({ form, onChange, onSubmit, onBack, loadin
             <span className={styles.tdeeLabel}>Activity breakdown</span>
             <div className={styles.tdeeRows}>
               <div className={styles.tdeeRow}>
-                <span>Job / daily NEAT</span>
+                <span>Job and daily movement</span>
                 <span>× {form.jobMultiplier}</span>
               </div>
               <div className={styles.tdeeRow}>

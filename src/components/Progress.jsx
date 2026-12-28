@@ -86,6 +86,7 @@ function Records({ logs, unit }) {
           ))}
         </tbody>
       </table>
+      <p className={styles.tableNote}>1RM is the most you could lift once, estimated from your best sets.</p>
       {records.length > RECORDS_SHOWN && (
         <button type="button" className={`btn btn-ghost btn-sm`} onClick={() => setShowAll(!showAll)}>
           {showAll ? "Show fewer" : `Show all ${records.length}`}

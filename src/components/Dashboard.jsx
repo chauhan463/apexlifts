@@ -41,8 +41,7 @@ export default function Dashboard({
   userId,
   isDemo,
   isGuest,
-  onViewBlueprint,
-  onEditStats,
+  onViewPlan,
   onLogWorkout,
   onSaveAccount,
   onViewProgress,
@@ -118,7 +117,7 @@ export default function Dashboard({
             {!plan && !todaysSession && (
               <div className={styles.empty}>
                 <p>You haven&apos;t built a training plan yet.</p>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => onViewBlueprint("Training")}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => onViewPlan("Training")}>
                   Build my plan
                 </button>
               </div>
@@ -162,8 +161,6 @@ export default function Dashboard({
               <div><dt>Protein</dt><dd>{results.proteinG.toLocaleString()} <small>g</small></dd></div>
             </dl>
           </div>
-
-          <button type="button" className={styles.editLink} onClick={onEditStats}>Edit my stats and goal</button>
         </div>
       </div>
     </div>

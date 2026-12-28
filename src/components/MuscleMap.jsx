@@ -8,10 +8,16 @@ import frontImage from "../assets/anatomy/front.webp";
 import backImage from "../assets/anatomy/back.webp";
 import styles from "./MuscleMap.module.css";
 
+const SIDES = {
+  front: { image: frontImage, regions: FRONT_REGIONS },
+  back:  { image: backImage,  regions: BACK_REGIONS },
+};
+
 const setsLabel = (n) => `${n} ${n === 1 ? "set" : "sets"}`;
 
 // One figure: the picture, with the trained muscles tinted on top of it.
-function Figure({ image, regions, label, tiers }) {
+export function Figure({ side, label, tiers }) {
+  const { image, regions } = SIDES[side];
   const hit = regions.filter(({ muscle }) => tiers[muscle] > 0);
   return (
     <div className={styles.figCol}>
@@ -25,7 +31,7 @@ function Figure({ image, regions, label, tiers }) {
           />
         ))}
       </svg>
-      <span className={styles.figLabel}>{label}</span>
+      {label && <span className={styles.figLabel}>{label}</span>}
     </div>
   );
 }
@@ -68,8 +74,8 @@ export default function MuscleMap({ today, logs, iso, planned = [], initialView 
       </div>
 
       <div className={styles.figures} role="img" aria-label={summary}>
-        <Figure image={frontImage} regions={FRONT_REGIONS} label="Front" tiers={tiers} />
-        <Figure image={backImage}  regions={BACK_REGIONS}  label="Back"  tiers={tiers} />
+        <Figure side="front" label="Front" tiers={tiers} />
+        <Figure side="back"  label="Back"  tiers={tiers} />
       </div>
 
       {hit.length === 0 ? (
