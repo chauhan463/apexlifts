@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getTodayLabel, loadPlan, getTodaysSession, findNextSession } from "../utils/trainingPlan";
+import { getTodayLabel, loadPlan, findSessionForToday, findNextSession } from "../utils/trainingPlan";
 import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
 import { MUSCLES, MUSCLE_LABELS, getMuscleSets, countDoneSets, logsFromPastWeek } from "../utils/muscleMap";
 import styles from "./Dashboard.module.css";
@@ -81,9 +81,13 @@ export default function Dashboard({
     );
   }
 
-  const todaysSession = getTodaysSession(plan, todayLabel);
-  const nextSession   = todaysSession ? null : findNextSession(plan, todayLabel);
   const todaysLog     = findLogForDate(workoutLogs, todayISO());
+  const todaysSession = findSessionForToday(plan, todayLabel, todaysLog);
+  const nextSession   = todaysSession ? null : findNextSession(plan, todayLabel);
+  // A rest-day workout whose session has left the plan only has what was logged.
+  const todaysExercises = todaysSession?.session.exercises.length
+    ? todaysSession.session.exercises
+    : todaysLog?.exercises.map((ex) => ex.name) ?? [];
 
   return (
     <div className={styles.wrap}>
@@ -111,7 +115,7 @@ export default function Dashboard({
               {todaysLog && <span className={styles.loggedBadge}>✓ Logged</span>}
             </div>
 
-            {!plan && (
+            {!plan && !todaysSession && (
               <div className={styles.empty}>
                 <p>You haven&apos;t built a training plan yet.</p>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => onViewBlueprint("Training")}>
@@ -124,7 +128,7 @@ export default function Dashboard({
               <>
                 <div className={styles.sessionName}>{todaysSession.session.name}</div>
                 <ul className={styles.exList}>
-                  {todaysSession.session.exercises.map((ex) => (
+                  {todaysExercises.map((ex) => (
                     <li key={ex}>{ex}</li>
                   ))}
                 </ul>
@@ -142,6 +146,7 @@ export default function Dashboard({
                     Next up: <strong>{nextSession.day}</strong>, {nextSession.session.name}
                   </p>
                 )}
+                <button type="button" className="btn btn-ghost btn-sm" onClick={onLogWorkout}>Train anyway</button>
               </div>
             )}
           </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { getTodayLabel, loadPlan, getTodaysSession, parseExercise } from "../utils/trainingPlan";
+import { getTodayLabel, loadPlan, getTodaysSession, findNextSession, findSessionForToday, parseExercise } from "../utils/trainingPlan";
 import {
   loadWorkoutLogs, todayISO, findLogForDate, findLastExerciseLog, saveWorkoutLog,
   isSetDone, hasSetData, toLoggedExercises, findSetAt, rowCount,
@@ -8,6 +8,7 @@ import {
   getBests, setsBefore, findNewRecords, suggestWeight, getVolume, restSecondsFor,
 } from "../utils/strength";
 import { unlockSound } from "../utils/restSound";
+import SessionPicker from "./SessionPicker";
 import WorkoutDock from "./WorkoutDock";
 import WorkoutSummary from "./WorkoutSummary";
 import ExerciseSets from "./ExerciseSets";
@@ -22,7 +23,43 @@ function nextUnfinished(exercises, from) {
   return any >= 0 ? any : null;
 }
 
-export default function WorkoutLog({ profile, userId, onBack }) {
+// Rows for each exercise in a session: today's saved sets where there are any,
+// otherwise the plan's reps with last time's weights.
+function buildExercises(sess, logs, iso, unit) {
+  const existing = findLogForDate(logs, iso);
+  const planned = sess.session.exercises.map((exStr) => {
+    const parsed = parseExercise(exStr);
+    const existingSets = existing?.exercises.find((e) => e.name === parsed.name)?.sets;
+    const lastLog = findLastExerciseLog(logs, parsed.name, iso);
+    const setCount = Math.max(parsed.sets, rowCount(existingSets));
+    const sets = Array.from({ length: setCount }, (_, i) => (
+      [findSetAt(existingSets, i)].find((s) => s && hasSetData(s))
+        ?? { reps: parsed.reps, weight: (findSetAt(lastLog?.sets, i) ?? lastLog?.sets.at(-1))?.weight ?? "", done: false }
+    ));
+    return {
+      name: parsed.name, target: `${parsed.sets}×${parsed.reps}`, lastLog, sets, custom: false,
+      targetReps: parsed.reps,
+      suggestion: suggestWeight({ lastLog, targetSets: parsed.sets, targetReps: parsed.reps, unit, iso }),
+    };
+  });
+
+  // Carry over any ad-hoc exercises from a prior save of today's log —
+  // they aren't part of the template, so they're not in `sess.session.exercises`.
+  const templateNames = new Set(planned.map((e) => e.name));
+  const carriedCustom = (existing?.exercises || [])
+    .filter((e) => !templateNames.has(e.name))
+    .map((e) => ({
+      name: e.name, target: "added by you",
+      lastLog: findLastExerciseLog(logs, e.name, iso),
+      sets: Array.from({ length: rowCount(e.sets) }, (_, i) => (
+        findSetAt(e.sets, i) ?? { reps: "", weight: "", done: false }
+      )),
+      custom: true,
+    }));
+  return [...planned, ...carriedCustom];
+}
+
+export default function WorkoutLog({ profile, userId, onBack, onBuildPlan }) {
   const { form } = profile;
   const unit = form.weightUnit;
   // Fixed when the screen opens, so a session that runs past midnight stays on one day.
@@ -36,6 +73,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   });
 
   const [loading, setLoading]     = useState(true);
+  const [plan, setPlan]           = useState(null);
   const [session, setSession]     = useState(null); // { day, session: { name, exercises[] } } or null
   const [exercises, setExercises] = useState([]);
   const [logs, setLogs]           = useState([]); // earlier workouts, for the 7-day body map
@@ -52,55 +90,32 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   const pending    = useRef(null); // newest unsaved entry
   const saving     = useRef(null); // promise of the save in flight
 
+  const openSession = (sess, logs) => {
+    const initial = buildExercises(sess, logs, iso, unit);
+    lastQueued.current = JSON.stringify(toLoggedExercises(initial, unit));
+    setSession(sess);
+    setExercises(initial);
+    setOpenIdx(nextUnfinished(initial, 0));
+  };
+
+  // Back to the picker. Only offered with nothing ticked, so today's log is empty.
+  const changeSession = () => {
+    setRest(null);
+    setLogs((prev) => prev.filter((l) => l.date !== iso));
+    setSession(null);
+  };
+
   // Load plan + prior logs once, then hydrate today's exercise/set state from them.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const plan = await loadPlan(userId, form.goal);
-      const sess = getTodaysSession(plan, todayLabel);
       const logs = await loadWorkoutLogs(userId, unit);
-      const existing = findLogForDate(logs, iso);
-
-      let initial = [];
-      if (sess) {
-        initial = sess.session.exercises.map((exStr) => {
-          const parsed = parseExercise(exStr);
-          const existingSets = existing?.exercises.find((e) => e.name === parsed.name)?.sets;
-          const lastLog = findLastExerciseLog(logs, parsed.name, iso);
-          const setCount = Math.max(parsed.sets, rowCount(existingSets));
-          const sets = Array.from({ length: setCount }, (_, i) => (
-            [findSetAt(existingSets, i)].find((s) => s && hasSetData(s))
-              ?? { reps: parsed.reps, weight: (findSetAt(lastLog?.sets, i) ?? lastLog?.sets.at(-1))?.weight ?? "", done: false }
-          ));
-          return {
-            name: parsed.name, target: `${parsed.sets}×${parsed.reps}`, lastLog, sets, custom: false,
-            targetReps: parsed.reps,
-            suggestion: suggestWeight({ lastLog, targetSets: parsed.sets, targetReps: parsed.reps, unit, iso }),
-          };
-        });
-
-        // Carry over any ad-hoc exercises from a prior save of today's log —
-        // they aren't part of the template, so they're not in `sess.session.exercises`.
-        const templateNames = new Set(initial.map((e) => e.name));
-        const carriedCustom = (existing?.exercises || [])
-          .filter((e) => !templateNames.has(e.name))
-          .map((e) => ({
-            name: e.name, target: "added by you",
-            lastLog: findLastExerciseLog(logs, e.name, iso),
-            sets: Array.from({ length: rowCount(e.sets) }, (_, i) => (
-              findSetAt(e.sets, i) ?? { reps: "", weight: "", done: false }
-            )),
-            custom: true,
-          }));
-        initial = [...initial, ...carriedCustom];
-      }
-
+      const sess = findSessionForToday(plan, todayLabel, findLogForDate(logs, iso));
       if (cancelled) return;
-      lastQueued.current = JSON.stringify(toLoggedExercises(initial, unit));
+      setPlan(plan);
       setLogs(logs);
-      setSession(sess);
-      setExercises(initial);
-      setOpenIdx(nextUnfinished(initial, 0));
+      if (sess) openSession(sess, logs);
       setLoading(false);
     })();
     return () => { cancelled = true; };
@@ -242,7 +257,12 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   if (!session) {
     return (
       <div className={styles.wrap}>
-        <p className={styles.noSession}>No workout scheduled for today.</p>
+        <SessionPicker
+          plan={plan}
+          nextDay={findNextSession(plan, todayLabel)?.day}
+          onPick={(sess) => openSession(sess, logs)}
+          onBuildPlan={onBuildPlan}
+        />
         <button className="btn btn-ghost" onClick={onBack}>← Dashboard</button>
       </div>
     );
@@ -363,7 +383,12 @@ export default function WorkoutLog({ profile, userId, onBack }) {
       </div>
 
       {doneSets === 0 && (
-        <button className="btn btn-ghost" onClick={handleDone} disabled={leaving}>← Dashboard</button>
+        <>
+          {!getTodaysSession(plan, todayLabel) && (
+            <button className="btn btn-ghost" onClick={changeSession}>Choose a different workout</button>
+          )}
+          <button className="btn btn-ghost" onClick={handleDone} disabled={leaving}>← Dashboard</button>
+        </>
       )}
 
       <div className={styles.dockSpace} />

@@ -401,7 +401,12 @@ export default function App() {
         )}
 
         {step === 5 && profile && (
-          <WorkoutLog profile={profile} userId={activeUserId} onBack={() => setStep(0)} />
+          <WorkoutLog
+            profile={profile}
+            userId={activeUserId}
+            onBack={() => setStep(0)}
+            onBuildPlan={() => handleViewBlueprint("Training")}
+          />
         )}
 
         {step === 6 && profile && (

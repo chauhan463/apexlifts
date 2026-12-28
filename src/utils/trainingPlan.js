@@ -62,6 +62,14 @@ export function getTodaysSession(plan, todayLabel = getTodayLabel()) {
   return plan.sessions.find((s) => s.day === todayLabel) || null;
 }
 
+// Today's planned session or, on a rest day, the one already logged today.
+export function findSessionForToday(plan, todayLabel, todaysLog) {
+  const planned = getTodaysSession(plan, todayLabel);
+  if (planned || !todaysLog) return planned;
+  return plan?.sessions?.find((s) => s.session.name === todaysLog.sessionName)
+    ?? { day: todayLabel, session: { name: todaysLog.sessionName, exercises: [] } }; // plan has changed since
+}
+
 export function findNextSession(plan, todayLabel = getTodayLabel()) {
   if (!plan?.sessions?.length) return null;
   const todayIdx = DAYS.indexOf(todayLabel);
