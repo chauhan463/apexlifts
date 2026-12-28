@@ -1,0 +1,65 @@
+.dock {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 105;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 8px 8px 8px 16px;
+}
+
+.progress {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border2);
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--orange);
+  transition: width 0.3s var(--ease-out);
+}
+
+.finish {
+  min-width: 96px;
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg2);
+  border: 1px solid var(--orange);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.finish:hover { background: var(--orange-dim); }
+.finish:disabled { opacity: 0.6; cursor: progress; }
+
+/* Sit above the mobile tab bar */
+@media (max-width: 640px) {
+  .dock { bottom: calc(72px + env(safe-area-inset-bottom)); }
+}

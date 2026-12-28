@@ -1,9 +1,11 @@
 import { formatNumber } from "../utils/strength";
+import MuscleMap from "./MuscleMap";
 import styles from "./WorkoutSummary.module.css";
 
 // Shown after "Done for today", once the workout is saved.
-export default function WorkoutSummary({ sessionName, doneSets, totalSets, exerciseCount, volume, lastVolume, records, unit, onContinue, onDone }) {
-  const change = lastVolume > 0 && volume > 0 ? volume - lastVolume : null;
+export default function WorkoutSummary({ sessionName, doneSets, totalSets, exerciseCount, volume, lastVolume, records, unit, map, onContinue, onDone }) {
+  // Only worth pointing out when it's more. A short session is still a session.
+  const extra = lastVolume > 0 ? Math.round(volume - lastVolume) : 0;
 
   return (
     <div className={styles.wrap}>
@@ -18,21 +20,14 @@ export default function WorkoutSummary({ sessionName, doneSets, totalSets, exerc
           <div><dt>Exercises</dt><dd>{exerciseCount}</dd></div>
           <div><dt>Total lifted</dt><dd>{formatNumber(Math.round(volume))}<small> {unit}</small></dd></div>
         </dl>
-        {change !== null && (
-          <p className={styles.note}>
-            {Math.round(change) === 0
-              ? "The same total as your last "
-              : `${formatNumber(Math.abs(Math.round(change)))} ${unit} ${change > 0 ? "more" : "less"} than your last `}
-            {sessionName} session.
-          </p>
+        {extra > 0 && (
+          <p className={styles.note}>That's {formatNumber(extra)} {unit} more than your last {sessionName} session.</p>
         )}
       </div>
 
-      <div className="card">
-        <div className="section-label">New records</div>
-        {records.length === 0 ? (
-          <p className={styles.note}>No new records this time.</p>
-        ) : (
+      {records.length > 0 && (
+        <div className="card">
+          <div className="section-label">New records</div>
           <ul className={styles.records}>
             {records.map((r) => (
               <li key={r.name}>
@@ -41,12 +36,17 @@ export default function WorkoutSummary({ sessionName, doneSets, totalSets, exerc
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
 
       <div>
         <button type="button" className={`btn btn-primary ${styles.full}`} onClick={onDone}>Back to dashboard</button>
         <button type="button" className={`btn btn-ghost ${styles.full}`} onClick={onContinue}>Keep logging</button>
+      </div>
+
+      <div className="card">
+        <div className="section-label">Body map</div>
+        <MuscleMap {...map} />
       </div>
     </div>
   );

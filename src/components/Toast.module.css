@@ -1,6 +1,7 @@
 .toast {
   position: fixed;
-  bottom: 24px;
+  top: 72px; /* below the header, clear of buttons and the tab bar */
+  pointer-events: none;
   left: 50%;
   transform: translateX(-50%);
   z-index: 320;
@@ -28,13 +29,13 @@
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translate(-50%, 10px); }
+  from { opacity: 0; transform: translate(-50%, -10px); }
   to   { opacity: 1; transform: translate(-50%, 0); }
 }
 
 @media (max-width: 640px) {
   .toast {
-    bottom: calc(74px + env(safe-area-inset-bottom));
+    top: 62px;
     font-size: 0.8rem;
   }
 }

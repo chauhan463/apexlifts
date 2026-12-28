@@ -38,69 +38,75 @@
 }
 
 /* â”€â”€ Per-exercise card â”€â”€ */
-.exHead {
+.exList {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 4px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.exName {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.02rem;
-  color: var(--text);
+.ex {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  scroll-margin: 16px 0 230px; /* keeps it clear of the bottom bar */
 }
+.exOpen { border-color: var(--border2); }
 
-.exHeadRight {
+.exToggle {
+  width: 100%;
+  min-height: 56px;
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
-}
-
-.exTarget {
-  font-size: 0.72rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.removeExBtn {
+  padding: 10px 16px;
+  text-align: left;
+  color: var(--text);
   background: none;
   border: none;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1;
+  border-radius: inherit;
   cursor: pointer;
-  padding: 2px 4px;
-  transition: color 0.15s;
+  touch-action: manipulation;
 }
-.removeExBtn:hover { color: var(--orange); }
 
-.lastTime,
-.best {
-  font-size: 0.78rem;
+.exName {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.exCount {
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--muted2);
-  margin-bottom: 6px;
+}
+.exFinished { color: var(--green); }
+
+.recordTag {
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--gold);
+  border: 1px solid rgba(245, 200, 66, 0.35);
+  border-radius: 20px;
 }
 
-/* Suggested weight */
-.suggest {
+.exBody { padding: 0 12px 12px; }
+
+.hint {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 10px 0 12px;
-  padding: 8px 8px 8px 12px;
-  min-height: 48px;
-  font-size: 0.82rem;
+  min-height: 40px;
+  margin-bottom: 10px;
+  padding-left: 4px;
+  font-size: 0.88rem;
   color: var(--muted2);
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
 }
-.suggest strong { color: var(--text); }
+.hint strong { color: var(--text); }
 
 .useBtn {
   flex-shrink: 0;
@@ -117,20 +123,19 @@
 }
 .useBtn:hover { border-color: var(--orange); }
 
-.record {
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-  padding: 10px 12px;
-  font-size: 0.82rem;
-  color: var(--text);
-  background: rgba(245, 200, 66, 0.08);
-  border: 1px solid rgba(245, 200, 66, 0.3);
-  border-radius: var(--radius-sm);
+.details {
+  margin-top: 8px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.84rem;
+  color: var(--muted2);
 }
-.record strong { color: var(--gold); }
+.details dl { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.details dl div { display: flex; justify-content: space-between; gap: 16px; }
+.details dd { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.details strong { color: var(--gold); }
 
-.restSpace { height: 72px; } /* room to scroll past the rest timer */
+.dockSpace { height: 150px; } /* room to scroll past the bottom bar */
 
 /* â”€â”€ Set / Reps / Weight columns â”€â”€ */
 .setGrid {
@@ -213,7 +218,7 @@
 .setActions {
   display: flex;
   gap: 14px;
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .setBtn {
@@ -223,7 +228,8 @@
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 0;
+  min-height: 44px;
+  padding: 0 4px;
   transition: color 0.15s;
   touch-action: manipulation;
 }
@@ -233,7 +239,7 @@
 .addExCard {
   border: 1px dashed var(--border2);
   border-radius: var(--radius);
-  padding: 14px 18px;
+  padding: 6px 18px;
 }
 
 .addExToggle {
@@ -245,7 +251,7 @@
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 2px 0;
+  min-height: 44px;
   transition: color 0.15s;
   touch-action: manipulation;
 }

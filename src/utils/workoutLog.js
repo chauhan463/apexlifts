@@ -25,13 +25,14 @@ export function hasSetData(set) {
   return Number(set.reps) > 0 || (set.weight !== "" && set.weight !== undefined && set.weight !== null);
 }
 
+// Saved sets carry `idx`, their row on the screen, because unticked rows
+// aren't saved. Sets saved before that fall back to their place in the list.
 export function rowCount(sets) {
-  return Array.isArray(sets) ? sets.length : 0;
+  return Math.max(0, ...(sets || []).map((s, i) => (s.idx ?? i) + 1));
 }
 
 export function findSetAt(sets, index) {
-  if (!Array.isArray(sets)) return undefined;
-  return sets[index];
+  return (sets || []).find((s, i) => (s.idx ?? i) === index);
 }
 
 export function toLoggedExercises(exercises, unit) {
@@ -39,11 +40,9 @@ export function toLoggedExercises(exercises, unit) {
     .map((ex) => ({
       name: ex.name,
       ...(unit && { unit }),
-      sets: (ex.sets || []).filter(isSetDone).map((s) => ({
-        reps: s.reps,
-        weight: s.weight,
-        done: true,
-      })),
+      sets: (ex.sets || [])
+        .map((s, idx) => ({ reps: s.reps, weight: s.weight, done: s.done, idx }))
+        .filter(isSetDone),
     }))
     .filter((ex) => ex.sets.length > 0);
 }

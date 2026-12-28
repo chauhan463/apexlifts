@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { isSoundOn, setSoundOn, playRestOver } from "../utils/restSound";
 import styles from "./RestTimer.module.css";
 
@@ -37,8 +36,7 @@ export default function RestTimer({ seconds, onClose }) {
     setSound(!sound);
   };
 
-  // Rendered on the body because the page's entry animation breaks fixed positioning.
-  return createPortal(
+  return (
     <div className={`${styles.bar} ${over ? styles.over : ""}`} role="group" aria-label="Rest timer">
       <div className={styles.time}>
         <span className={styles.label}>Rest</span>
@@ -57,7 +55,6 @@ export default function RestTimer({ seconds, onClose }) {
         </div>
       )}
       <button type="button" className={styles.skip} onClick={onClose}>{over ? "Close" : "Skip"}</button>
-    </div>,
-    document.body
+    </div>
   );
 }

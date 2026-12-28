@@ -5,14 +5,22 @@ import {
   isSetDone, hasSetData, toLoggedExercises, findSetAt, rowCount,
 } from "../utils/workoutLog";
 import {
-  getBests, setsBefore, findNewRecords, suggestWeight, getVolume, restSecondsFor, formatNumber,
+  getBests, setsBefore, findNewRecords, suggestWeight, getVolume, restSecondsFor,
 } from "../utils/strength";
 import { unlockSound } from "../utils/restSound";
-import MuscleMap from "./MuscleMap";
-import RestTimer from "./RestTimer";
+import WorkoutDock from "./WorkoutDock";
 import WorkoutSummary from "./WorkoutSummary";
-import ShowMeHow from "./ShowMeHow";
+import ExerciseSets from "./ExerciseSets";
 import styles from "./WorkoutLog.module.css";
+
+const isFinished = (ex) => ex.sets.every(isSetDone);
+
+// First exercise with sets left, looking from `from` onwards and then from the top.
+function nextUnfinished(exercises, from) {
+  const after = exercises.findIndex((ex, i) => i >= from && !isFinished(ex));
+  const any = after >= 0 ? after : exercises.findIndex((ex) => !isFinished(ex));
+  return any >= 0 ? any : null;
+}
 
 export default function WorkoutLog({ profile, userId, onBack }) {
   const { form } = profile;
@@ -36,7 +44,10 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [leaving, setLeaving]     = useState(false);
   const [finished, setFinished]   = useState(false); // showing the summary
+  const [openIdx, setOpenIdx]     = useState(0);     // the one exercise shown in full, or null
   const [rest, setRest]           = useState(null);  // { id, seconds } while resting
+  const openCard   = useRef(null);
+  const scrollNext = useRef(false); // set when the app, not a tap, opened the next exercise
   const lastQueued = useRef(null); // JSON of the ticked sets last loaded or sent for saving
   const pending    = useRef(null); // newest unsaved entry
   const saving     = useRef(null); // promise of the save in flight
@@ -59,7 +70,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
           const setCount = Math.max(parsed.sets, rowCount(existingSets));
           const sets = Array.from({ length: setCount }, (_, i) => (
             [findSetAt(existingSets, i)].find((s) => s && hasSetData(s))
-              ?? { reps: parsed.reps, weight: findSetAt(lastLog?.sets, i)?.weight ?? "", done: false }
+              ?? { reps: parsed.reps, weight: (findSetAt(lastLog?.sets, i) ?? lastLog?.sets.at(-1))?.weight ?? "", done: false }
           ));
           return {
             name: parsed.name, target: `${parsed.sets}×${parsed.reps}`, lastLog, sets, custom: false,
@@ -89,6 +100,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
       setLogs(logs);
       setSession(sess);
       setExercises(initial);
+      setOpenIdx(nextUnfinished(initial, 0));
       setLoading(false);
     })();
     return () => { cancelled = true; };
@@ -158,6 +170,12 @@ export default function WorkoutLog({ profile, userId, onBack }) {
     const setsLeft = exercises.reduce((n, e) => n + e.sets.filter((s) => !isSetDone(s)).length, 0) - 1;
     const reps = ex.targetReps ?? Number(ex.sets[setIdx].reps);
     setRest(setsLeft > 0 ? { id: Date.now(), seconds: restSecondsFor(reps) } : null);
+    // That was the exercise's last set, so move on to the next one.
+    if (ex.sets.every((s, i) => i === setIdx || isSetDone(s))) {
+      const after = exercises.map((e, i) => i !== exIdx ? e : { ...e, sets: [{ done: true }] });
+      scrollNext.current = true;
+      setOpenIdx(nextUnfinished(after, exIdx + 1));
+    }
   };
 
   // Fills the suggested weight into the sets still to do.
@@ -167,6 +185,12 @@ export default function WorkoutLog({ profile, userId, onBack }) {
       sets: ex.sets.map((s) => isSetDone(s) ? s : { ...s, weight: ex.suggestion.weight }),
     }));
   };
+
+  useEffect(() => {
+    if (!scrollNext.current) return;
+    scrollNext.current = false;
+    openCard.current?.scrollIntoView({ block: "nearest" });
+  }, [openIdx]);
 
   const updateSet = (exIdx, setIdx, field, value) => {
     setExercises((prev) => prev.map((ex, i) => i !== exIdx ? ex : {
@@ -196,12 +220,15 @@ export default function WorkoutLog({ profile, userId, onBack }) {
       name, target: "added by you", lastLog: null,
       sets: [{ reps: "", weight: "", done: false }], custom: true,
     }]);
+    setOpenIdx(exercises.length);
     setNewExName("");
     setAdding(false);
   };
 
   const removeExercise = (exIdx) => {
-    setExercises((prev) => prev.filter((_, i) => i !== exIdx));
+    const remaining = exercises.filter((_, i) => i !== exIdx);
+    setExercises(remaining);
+    setOpenIdx(nextUnfinished(remaining, exIdx));
   };
 
   if (loading) {
@@ -242,6 +269,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
         lastVolume={lastSame ? getVolume(lastSame.exercises) : 0}
         records={exercises.map((ex, i) => ({ name: ex.name, lines: stats[i].records })).filter((r) => r.lines.length > 0)}
         unit={unit}
+        map={{ today: exercises, logs, iso }}
         onContinue={() => setFinished(false)}
         onDone={onBack}
       />
@@ -251,118 +279,62 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   return (
     <div className={styles.wrap}>
       <div className={styles.head}>
-        <div className={styles.eyebrow}>{todayLabel} · {session.session.name}</div>
-        <h1 className={styles.title}>Log today's workout</h1>
-        <p className={styles.progress}>
-          {doneSets === 0
-            ? "Tap ✓ after each set. Only ticked sets are saved."
-            : `${doneSets} of ${totalSets} sets done`}
-        </p>
+        <div className={styles.eyebrow}>Today's workout</div>
+        <h1 className={styles.title}>{session.session.name}</h1>
+        {doneSets === 0 && <p className={styles.progress}>Tap ✓ after each set.</p>}
       </div>
 
-      <div className="card">
-        <div className="section-label">Body map</div>
-        <MuscleMap today={exercises} logs={logs} iso={iso} />
-      </div>
-
-      {exercises.map((ex, exIdx) => (
-        <div className="card" key={exIdx}>
-          <div className={styles.exHead}>
-            <span className={styles.exName}>{ex.name}</span>
-            <div className={styles.exHeadRight}>
-              <span className={styles.exTarget}>{ex.custom ? ex.target : `Target ${ex.target}`}</span>
-              {ex.custom && (
-                <button className={styles.removeExBtn} onClick={() => removeExercise(exIdx)} aria-label={`Remove ${ex.name}`}>
-                  ✕
-                </button>
-              )}
-            </div>
-          </div>
-
-          {ex.lastLog && (
-            <p className={styles.lastTime}>
-              Last time ({ex.lastLog.date}): {ex.lastLog.sets.map((s) => `${s.weight || "–"}${unit}×${s.reps || "–"}`).join(", ")}
-            </p>
-          )}
-
-          {stats[exIdx].best?.weight > 0 && (
-            <p className={styles.best}>
-              Best: {formatNumber(stats[exIdx].best.weight)} {unit} × {stats[exIdx].best.weightReps}
-              {stats[exIdx].best.oneRM > 0 && ` · Estimated 1RM: ${formatNumber(stats[exIdx].best.oneRM)} ${unit}`}
-            </p>
-          )}
-
-          {ex.suggestion && ex.sets.some((s) => !isSetDone(s)) && (
-            <div className={styles.suggest}>
-              <p>
-                <strong>Try {formatNumber(ex.suggestion.weight)} {unit}.</strong> {ex.suggestion.reason}
-              </p>
-              {ex.sets.some((s) => !isSetDone(s) && Number(s.weight) !== ex.suggestion.weight) && (
-                <button
-                  type="button"
-                  className={styles.useBtn}
-                  onClick={() => applySuggestion(exIdx)}
-                  aria-label={`Use ${formatNumber(ex.suggestion.weight)} ${unit} for ${ex.name}`}
-                >
-                  Use
-                </button>
-              )}
-            </div>
-          )}
-
-          <ShowMeHow name={ex.name} gender={form.gender} />
-
-          <div className={styles.setGrid}>
-            <div className={styles.setHeadRow}>
-              <span>Set</span><span>Reps</span><span>Weight ({unit})</span><span>Done</span>
-            </div>
-            {ex.sets.map((s, setIdx) => (
-              <div className={`${styles.setRow}${isSetDone(s) ? ` ${styles.setDone}` : ""}`} key={setIdx}>
-                <span className={styles.setNum}>{setIdx + 1}</span>
-                <input
-                  type="number" inputMode="numeric" min="0"
-                  aria-label={`${ex.name} set ${setIdx + 1} reps`}
-                  value={s.reps}
-                  onChange={(e) => updateSet(exIdx, setIdx, "reps", e.target.value)}
-                />
-                <input
-                  type="number" inputMode="decimal" min="0" step="0.5"
-                  aria-label={`${ex.name} set ${setIdx + 1} weight`}
-                  value={s.weight}
-                  placeholder="–"
-                  onChange={(e) => updateSet(exIdx, setIdx, "weight", e.target.value)}
-                />
-                <button
-                  type="button"
-                  className={styles.tick}
-                  aria-pressed={isSetDone(s)}
-                  aria-label={`${ex.name} set ${setIdx + 1} done`}
-                  disabled={!(Number(s.reps) > 0)}
-                  onClick={() => toggleSet(exIdx, setIdx)}
-                >
-                  ✓
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div role="status">
-            {stats[exIdx].records.length > 0 && (
-              <div className={styles.record}>
-                <strong>New record</strong>
-                {stats[exIdx].records.map((line) => <span key={line}>{line}</span>)}
-              </div>
-            )}
-          </div>
-
+      {saveFailed && (
+        <div className="error-msg" role="alert">
+          Your latest changes couldn't be saved. Check your connection, then try again.
           <div className={styles.setActions}>
-            <button className={styles.setBtn} onClick={() => addSet(exIdx)}>+ Add set</button>
-            {ex.sets.length > 1 && (
-              <button className={styles.setBtn} onClick={() => removeSet(exIdx)}>− Remove set</button>
-            )}
+            <button className={styles.setBtn} onClick={flushSaves}>Try again</button>
+            <button className={styles.setBtn} onClick={onBack}>Leave without saving</button>
           </div>
         </div>
-      ))}
+      )}
+
+      <div className={styles.exList}>
+        {exercises.map((ex, exIdx) => {
+          const open = exIdx === openIdx;
+          const done = ex.sets.filter(isSetDone).length;
+          return (
+            <section className={`${styles.ex}${open ? ` ${styles.exOpen}` : ""}`} key={exIdx} ref={open ? openCard : null}>
+              <h2>
+                <button
+                  type="button"
+                  className={styles.exToggle}
+                  aria-expanded={open}
+                  onClick={() => setOpenIdx(open ? null : exIdx)}
+                >
+                  <span className={styles.exName}>{ex.name}</span>
+                  <span role="status">
+                    {stats[exIdx].records.length > 0 && <span className={styles.recordTag}>New record</span>}
+                  </span>
+                  <span className={`${styles.exCount}${isFinished(ex) ? ` ${styles.exFinished}` : ""}`}>
+                    {isFinished(ex) && "✓ "}{done}/{ex.sets.length}
+                  </span>
+                </button>
+              </h2>
+              {open && (
+                <ExerciseSets
+                  ex={ex}
+                  unit={unit}
+                  gender={form.gender}
+                  best={stats[exIdx].best}
+                  records={stats[exIdx].records}
+                  onUpdate={(setIdx, field, value) => updateSet(exIdx, setIdx, field, value)}
+                  onToggle={(setIdx) => toggleSet(exIdx, setIdx)}
+                  onUseSuggestion={() => applySuggestion(exIdx)}
+                  onAddSet={() => addSet(exIdx)}
+                  onRemoveSet={() => removeSet(exIdx)}
+                  onRemove={() => removeExercise(exIdx)}
+                />
+              )}
+            </section>
+          );
+        })}
+      </div>
 
       {/* ── Quick add — bolt an extra exercise onto today's session ── */}
       <div className={styles.addExCard}>
@@ -390,26 +362,19 @@ export default function WorkoutLog({ profile, userId, onBack }) {
         )}
       </div>
 
-      {saveFailed && (
-        <div className="error-msg" role="alert">
-          Your latest changes couldn't be saved. Check your connection, then try again.
-          <div className={styles.setActions}>
-            <button className={styles.setBtn} onClick={flushSaves}>Try again</button>
-            <button className={styles.setBtn} onClick={onBack}>Leave without saving</button>
-          </div>
-        </div>
+      {doneSets === 0 && (
+        <button className="btn btn-ghost" onClick={handleDone} disabled={leaving}>← Dashboard</button>
       )}
 
-      <button className={`btn ${doneSets ? "btn-primary" : "btn-ghost"}`} onClick={handleDone} disabled={leaving}>
-        {leaving ? "Saving…" : doneSets ? "Done for today →" : "← Dashboard"}
-      </button>
-
-      {rest && (
-        <>
-          <div className={styles.restSpace} />
-          <RestTimer key={rest.id} seconds={rest.seconds} onClose={() => setRest(null)} />
-        </>
-      )}
+      <div className={styles.dockSpace} />
+      <WorkoutDock
+        doneSets={doneSets}
+        totalSets={totalSets}
+        rest={rest}
+        onRestClose={() => setRest(null)}
+        onFinish={handleDone}
+        saving={leaving}
+      />
     </div>
   );
 }
