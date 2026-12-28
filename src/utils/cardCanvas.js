@@ -1,4 +1,7 @@
-// Shared drawing for the share cards: background, logo, footer.
+// Shared drawing for the share cards: background, heading, footer.
+
+export const APP_LINK = "apexlifts.vercel.app";
+export const INVITE = "Want to know yours?";
 
 export const DISPLAY_FONT = "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif";
 export const BODY_FONT = "'Inter', system-ui, sans-serif";
@@ -20,7 +23,7 @@ export const roundRect = (ctx, x, y, w, h, r) => {
 
 // Sizes the canvas and draws everything that's the same on every card.
 // Returns { ctx, W, H, isStory, topPad }.
-export const startCard = (canvas, format, tagline) => {
+export const startCard = (canvas, format, heading = "") => {
   const isStory = format === "story";
   const W = 1080;
   const H = isStory ? 1920 : 1080;
@@ -49,35 +52,26 @@ export const startCard = (canvas, format, tagline) => {
   ctx.fillStyle = "#ff5c00";
   ctx.fillRect(0, 0, W, 8);
 
-  const topPad = isStory ? 180 : 105;
+  const topPad = (isStory ? 180 : 105) - (heading ? 50 : 80);
+  if (heading) {
+    ctx.font = `600 28px ${BODY_FONT}`;
+    ctx.fillStyle = "#b0b0b5";
+    ctx.fillText(heading, 80, topPad + 42);
 
-  // Logo
-  ctx.font = `800 50px ${DISPLAY_FONT}`;
-  ctx.fillStyle = "#f2f0ec";
-  ctx.fillText("APEX", 80, topPad);
-  const apexWidth = ctx.measureText("APEX").width;
-  ctx.fillStyle = "#ff5c00";
-  ctx.fillText("·LIFTS", 80 + apexWidth, topPad);
+    ctx.strokeStyle = "#252528";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(80, topPad + 76); ctx.lineTo(W - 80, topPad + 76); ctx.stroke();
+  }
 
-  ctx.font = `500 24px ${BODY_FONT}`;
-  ctx.fillStyle = "#b0b0b5";
-  ctx.fillText(tagline, 80, topPad + 42);
-
-  // Divider
-  ctx.strokeStyle = "#252528";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(80, topPad + 76); ctx.lineTo(W - 80, topPad + 76); ctx.stroke();
-
-  // Footer CTA
-  const ctaY = H - (isStory ? 180 : 120);
-  ctx.fillStyle = "#ff5c00";
-  roundRect(ctx, 80, ctaY, W - 160, 84, 16);
-  ctx.fill();
-
-  ctx.font = `800 30px ${DISPLAY_FONT}`;
-  ctx.fillStyle = "#ffffff";
+  // Footer: an invitation and where to go. The address has to be readable, as images can't be tapped.
+  const footerY = H - (isStory ? 130 : 62);
   ctx.textAlign = "center";
-  ctx.fillText("apexlifts.vercel.app  ·  Free Fitness OS", W / 2, ctaY + 52);
+  ctx.font = `800 36px ${DISPLAY_FONT}`;
+  ctx.fillStyle = "#f2f0ec";
+  ctx.fillText(INVITE, W / 2, footerY - 46);
+  ctx.font = `600 30px ${BODY_FONT}`;
+  ctx.fillStyle = "#ff7a2e";
+  ctx.fillText(APP_LINK, W / 2, footerY);
   ctx.textAlign = "left";
 
   return { ctx, W, H, isStory, topPad };

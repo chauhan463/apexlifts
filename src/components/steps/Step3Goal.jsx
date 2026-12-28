@@ -1,4 +1,5 @@
 import { GOALS } from "../../constants";
+import { PACES } from "../../utils/calculations";
 import styles from "./Steps.module.css";
 
 const DURATIONS = {
@@ -39,8 +40,8 @@ const DURATIONS = {
 };
 
 const WEIGHT_LABEL = {
-  "Lose fat":            { label: "Weight lost so far (kg)", hint: "e.g. 3" },
-  "Build muscle":        { label: "Weight gained so far (kg)", hint: "e.g. 2" },
+  "Lose fat":            { label: "Weight lost so far", hint: "e.g. 3" },
+  "Build muscle":        { label: "Weight gained so far", hint: "e.g. 2" },
   "Recomposition":       null,
   "Maintain weight":     null,
   "Improve performance": null,
@@ -65,7 +66,7 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
         <div className={styles.eyebrow}>Step 1 of 3 — Your Goal</div>
         <h2 className={styles.title}>What are you training for?</h2>
         <p className={styles.sub}>
-          This shapes your calorie target. Be honest — it changes the numbers significantly.
+          This shapes your calorie target.
         </p>
       </div>
 
@@ -82,6 +83,7 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
                 onChange("goal", g.label);
                 onChange("cutDuration", 0); // auto-select "Just starting"
                 onChange("weightLost", "");
+                onChange("pace", "steady");
               }}
             >
               <span className={styles.goalIcon} aria-hidden="true">{g.icon}</span>
@@ -94,6 +96,23 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
           ))}
         </div>
 
+        {form.goal === "Lose fat" && (
+          <div className={styles.deficitSection}>
+            <div className={styles.deficitLabel}>How fast do you want to lose it?</div>
+            <div className="pills">
+              {PACES.map((p) => {
+                const on = (form.pace ?? "slow") === p.id;
+                return (
+                  <button type="button" key={p.id} aria-pressed={on} className={`pill ${styles.pillStack}${on ? " active" : ""}`} onClick={() => onChange("pace", p.id)}>
+                    {p.label}
+                    <span className={styles.pillHint}>{p.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Duration question — shown after goal is selected */}
         {form.goal && durations && (
           <div className={styles.deficitSection}>
@@ -101,7 +120,7 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
               {PHASE_QUESTIONS[form.goal]}
             </div>
             <p className={styles.deficitSub}>
-              Helps us give you phase-specific recommendations based on sports science research.
+              We use this to tailor the advice you see.
             </p>
             <div className="pills">
               {durations.map((d) => (
@@ -121,7 +140,7 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
             {weightMeta && form.cutDuration > 0 && (
               <div className="field" style={{ marginTop: 14 }}>
                 <label>
-                  {weightMeta.label} <span>optional — improves accuracy</span>
+                  {weightMeta.label} ({form.weightUnit}) <span>optional</span>
                 </label>
                 <input
                   type="number"

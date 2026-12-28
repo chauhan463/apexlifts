@@ -11,7 +11,7 @@ const NUMBER_WORDS = {
 const UNIT_WORDS = {
   g: "g|gm|gms|gram|grams", kg: "kg|kgs|kilo|kilos|kilogram|kilograms", ml: "ml", l: "l|litre|litres|liter|liters",
   katori: "katori|katoris|vati", cup: "cup|cups", bowl: "bowl|bowls", glass: "glass|glasses", plate: "plate|plates",
-  scoop: "scoop|scoops", piece: "piece|pieces|pc|pcs", cube: "cube|cubes",
+  scoop: "scoop|scoops", piece: "piece|pieces|pc|pcs", cube: "cube|cubes", slice: "slice|slices", packet: "packet|packets|pack|packs",
   tbsp: "tbsp|tablespoon|tablespoons", tsp: "tsp|teaspoon|teaspoons",
 };
 const UNITS = new Map(Object.entries(UNIT_WORDS).flatMap(([unit, words]) => words.split("|").map((word) => [word, unit])));
@@ -33,6 +33,7 @@ function clean(text) {
     .replace(/\b(\d+)\s*\/\s*(\d+)\b/g, (all, a, b) => (Number(b) ? String(Number(a) / Number(b)) : all))
     .replace(/\b[a-z]+\b/g, (word) => NUMBER_WORDS[word] ?? word)
     .replace(/\b0\.5 (a|an)\b/g, "0.5")
+    .replace(/\b(\d+) eggs? omelet/g, (all, eggs) => `${eggs / 2} omelet`) // one omelette in the list is 2 eggs
     .replace(/[×*]/g, "x")
     .replace(/(\d+)\s*x\s*(\d+)\s*x\s*(?=\d)/g, "$1x$2 x "); // "3x10x60kg"
 }

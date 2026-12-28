@@ -1,5 +1,5 @@
 export const GOALS = [
-  { label: "Lose fat",            icon: "🔥", desc: "Science-backed deficit · preserve muscle" },
+  { label: "Lose fat",            icon: "🔥", desc: "Eat a little less and keep your muscle" },
   { label: "Build muscle",        icon: "💪", desc: "Progressive overload + strategic surplus" },
   { label: "Recomposition",       icon: "⚖️", desc: "Lose fat & gain muscle simultaneously" },
   { label: "Maintain weight",     icon: "🎯", desc: "Optimise performance at current weight" },
@@ -34,7 +34,6 @@ export const STEPS = [
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export const GOAL_ADJUSTMENTS = {
-  "Lose fat":            -200,
   "Build muscle":        +300,
   "Recomposition":       -100,
   "Maintain weight":       0,

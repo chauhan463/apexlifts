@@ -86,6 +86,9 @@ export function findNextSession(plan, todayLabel = getTodayLabel()) {
   return null;
 }
 
+// The reverse of parseExercise.
+export const formatExercise = ({ name, sets, reps }) => `${name} ${Number(sets)}×${Number(reps)}`;
+
 // "Bench Press 4×8" -> { name: "Bench Press", sets: 4, reps: 8 }
 export function parseExercise(str) {
   const match = str.match(/^(.+?)\s+(\d+)×(\d+)$/);

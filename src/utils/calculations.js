@@ -18,6 +18,10 @@ export const toCm = (value, unit) => {
   return +str * 30.48;
 };
 
+// "0.4 kg" or "0.9 lbs"
+export const toUnit = (kg, unit) =>
+  `${(unit === "lbs" ? kg * 2.20462 : kg).toFixed(1)} ${unit}`;
+
 // ─── Core calculations ────────────────────────────────────────────────────────
 
 /**
@@ -59,24 +63,35 @@ export const calcTDEE = (bmr, jobMultiplier, trainingBonus, stepsBonus) => {
   return Math.round(bmr * jobMultiplier + trainingBonus + stepsBonus);
 };
 
-/**
- * Progressive deficit stepping for "Lose fat"
- * Based on Trexler et al. 2014 — metabolic adaptation to caloric restriction
- *
- * As the cut progresses, the body adapts and the original deficit produces
- * less fat loss. Stepping up the deficit maintains rate of loss while
- * keeping intake above safe minimums.
- *
- * Returns { deficit, label, reason }
- */
-export const getProgressiveDeficit = (weeks) => {
-  if (weeks === undefined || weeks === null) weeks = 0;
-  if (weeks === 0)   return { deficit: -200, label: "Foundation deficit",    reason: "Starting at −200 kcal — gentle enough to preserve muscle while your body hasn't yet adapted." };
-  if (weeks <= 4)    return { deficit: -200, label: "Foundation deficit",    reason: "1–4 weeks in — no significant adaptation yet. Stay at −200 kcal and focus on consistency." };
-  if (weeks <= 8)    return { deficit: -300, label: "Step 1 — deficit increased", reason: "4–8 weeks in — mild metabolic adaptation detected. Deficit stepped up to −300 kcal to maintain your rate of fat loss." };
-  if (weeks <= 12)   return { deficit: -400, label: "Step 2 — deficit increased", reason: "8–12 weeks in — significant adaptation. Deficit stepped to −400 kcal, the maximum recommended before a diet break is required." };
-  // 12+ weeks — return -400 but flag that diet break is needed, not more deficit
-  return { deficit: -400, label: "Maximum deficit reached", reason: "12+ weeks in — increasing the deficit further risks muscle loss and metabolic damage. A diet break is recommended before continuing." };
+// ─── Fat-loss pace ────────────────────────────────────────────────────────────
+
+// Share of body weight to lose per week. Slower losses keep more muscle; Helms et al.
+// (JISSN 2014) suggest 0.5–1% a week for lean lifters, and slower as people get leaner.
+export const PACES = [
+  { id: "slow",   label: "Slow",   perWeek: 0.0025, desc: "Easiest to stick to" },
+  { id: "steady", label: "Steady", perWeek: 0.005,  desc: "Suits most people" },
+  { id: "faster", label: "Faster", perWeek: 0.0075, desc: "Harder, with more hunger" },
+];
+const KCAL_PER_KG = 7700;
+const MAX_DEFICIT = 750;        // kcal a day
+const MAX_DEFICIT_SHARE = 0.25; // of maintenance
+
+export const UNDERWEIGHT_BMI = 18.5;
+const LIGHT_BMI = 20; // close enough to underweight that only the slow pace makes sense
+
+export const getBMI = (form) =>
+  toKg(form.weightVal, form.weightUnit) / (toCm(form.heightVal, form.heightUnit) / 100) ** 2;
+export const isUnderweight = (form) => getBMI(form) < UNDERWEIGHT_BMI;
+
+// The pace in use. Plans made before there was a choice had a small deficit, like "slow".
+export const getPace = (form) => {
+  const chosen = PACES.find((p) => p.id === form.pace) ?? PACES[0];
+  return getBMI(form) < LIGHT_BMI ? PACES[0] : chosen;
+};
+
+const getDeficit = (form, tdee) => {
+  const wanted = (toKg(form.weightVal, form.weightUnit) * getPace(form).perWeek * KCAL_PER_KG) / 7;
+  return Math.round(Math.min(wanted, tdee * MAX_DEFICIT_SHARE, MAX_DEFICIT) / 10) * 10;
 };
 
 /**
@@ -92,53 +107,56 @@ export const getProgressiveSurplus = (weeks) => {
   if (weeks <= 4)   return { surplus: +200, label: "Building surplus",    reason: "1–4 weeks in — anabolic machinery is activating. Stepped to +200 kcal to fuel the muscle protein synthesis now ramping up." };
   if (weeks <= 8)   return { surplus: +300, label: "Peak surplus",        reason: "4–8 weeks in — prime hypertrophy window. Your body is primed to use this fuel efficiently. Stepped to +300 kcal for maximum muscle growth." };
   if (weeks <= 12)  return { surplus: +300, label: "Sustain surplus",     reason: "8–12 weeks in — maintain at +300 kcal. Increasing further now mostly adds fat. Focus on progressive overload in training." };
-  return             { surplus: +300, label: "Mini cut recommended",      reason: "12+ weeks of bulking — surplus efficiency drops significantly. A 3–4 week mini cut at −200 kcal will restore insulin sensitivity and set up a more productive next bulk." };
-};
-
-export const calcTargetCals = (tdee, goal, weeks) => {
-  if (goal === "Lose fat")     { const { deficit } = getProgressiveDeficit(weeks); return Math.round(tdee + deficit); }
-  if (goal === "Build muscle") { const { surplus } = getProgressiveSurplus(weeks); return Math.round(tdee + surplus); }
-  return Math.round(tdee + (GOAL_ADJUSTMENTS[goal] || 0));
+  return             { surplus: +300, label: "Mini cut recommended",      reason: "12+ weeks of bulking — surplus efficiency drops significantly. A 3–4 week mini cut at −200 kcal can take some fat off before you bulk again." };
 };
 
 // kcal a goal adds to maintenance (minus = deficit), before any limits.
-export const getGoalOffset = (form) => calcTargetCals(0, form.goal, form.cutDuration);
+export const getGoalOffset = (form, tdee) => {
+  if (form.goal === "Lose fat")     return -getDeficit(form, tdee);
+  if (form.goal === "Build muscle") return getProgressiveSurplus(form.cutDuration).surplus;
+  return GOAL_ADJUSTMENTS[form.goal] || 0;
+};
 
 // ─── Calorie limits ───────────────────────────────────────────────────────────
 
 export const ADULT_AGE = 18;
 export const getMinimumCals = (form) => (form.gender === "Female" ? 1400 : 1600);
 
-// A deficit never goes below the minimum, and nobody under 18 gets one. People who
-// burn less than the minimum get their maintenance, since more would add weight.
-export const limitCals = (form, tdee, cals) => {
-  const lowest = parseInt(form.age) < ADULT_AGE ? tdee : Math.min(tdee, getMinimumCals(form));
-  return Math.max(cals, lowest);
+// The lowest target allowed, and why. Nobody under 18 or underweight gets a deficit, and
+// one never goes below the minimum. People who burn less than the minimum get their
+// maintenance, since more would add weight.
+const getFloor = (form, tdee) => {
+  if (parseInt(form.age) < ADULT_AGE) return { lowest: tdee, reason: "age" };
+  if (isUnderweight(form)) return { lowest: tdee, reason: "underweight" };
+  return { lowest: Math.min(tdee, getMinimumCals(form)), reason: "minimum" };
 };
 
+export const limitCals = (form, tdee, cals) => Math.max(cals, getFloor(form, tdee).lowest);
+
 // Applies the limits to a set of results and works out macros for the final target.
-// `calorieLimit` says why the target was raised: "age", "minimum" or null.
+// `calorieLimit` says why the target was raised: "age", "underweight", "minimum" or null.
 export const applyCalorieLimit = (form, results) => {
   const targetCals = limitCals(form, results.tdee, results.targetCals);
   const raised = targetCals !== results.targetCals;
   // Results saved with a raised target keep the reason when they're loaded again.
-  const wanted = results.tdee + getGoalOffset(form);
+  const wanted = results.tdee + getGoalOffset(form, results.tdee);
   const limited = raised || (targetCals > wanted && limitCals(form, results.tdee, wanted) === targetCals);
-  const calorieLimit = !limited ? null : parseInt(form.age) < ADULT_AGE ? "age" : "minimum";
+  const calorieLimit = limited ? getFloor(form, results.tdee).reason : null;
   return {
     ...results,
     targetCals,
     calorieLimit,
-    // The step ladder describes the usual deficit, which isn't the one in use.
-    deficitStep: calorieLimit ? null : results.deficitStep,
-    ...calcMacros(targetCals, results.wKg, form.goal),
+    // Only the surplus goes up in steps. Older plans may have stored steps for a deficit.
+    deficitStep: calorieLimit || form.goal !== "Build muscle" ? null : results.deficitStep,
+    ...calcMacros(targetCals, results.wKg, toCm(form.heightVal, form.heightUnit), form.goal),
   };
 };
 
 /**
  * Goal-aware macros — research backed
  *
- * Protein (per kg bodyweight):
+ * Protein (per kg bodyweight, counting weight only up to a BMI of 25, because extra body
+ * fat doesn't need extra protein):
  *   Lose fat     → 2.4g  Higher during deficit to protect muscle mass
  *                         (Helms et al. JISSN 2014; Barakat et al. SCJ 2020)
  *   Recomposition→ 2.4g  Max protein drives simultaneous fat loss + MPS
@@ -150,12 +168,13 @@ export const applyCalorieLimit = (form, results) => {
  *   Maintain     → 1.8g  Adequate to preserve lean mass at maintenance
  *                         (Morton et al. BJSM 2018)
  *
- * Fat: 25% of target calories, floored at 40g for hormonal health
+ * Fat: 25% of target calories, floored at 40g
  *      (ISSN position stand 2017; dietary fat < 15–20% impairs testosterone)
  *
  * Carbs: remainder after protein + fat, floored at 0
  */
-export const calcMacros = (targetCals, weightKg, goal = "") => {
+const PROTEIN_BMI = 25;
+export const calcMacros = (targetCals, weightKg, heightCm, goal = "") => {
   const proteinPerKg =
     goal === "Lose fat"         ? 2.4 :
     goal === "Recomposition"    ? 2.4 :
@@ -164,7 +183,8 @@ export const calcMacros = (targetCals, weightKg, goal = "") => {
     goal === "Maintain weight"  ? 1.8 :
     2.2;
 
-  const proteinG    = Math.round(weightKg * proteinPerKg);
+  const countedKg   = Math.min(weightKg, PROTEIN_BMI * (heightCm / 100) ** 2);
+  const proteinG    = Math.round(countedKg * proteinPerKg);
   const fatFromPct  = Math.round((targetCals * 0.25) / 9);
   const fatG        = Math.max(40, fatFromPct);
   const carbG       = Math.max(0, Math.round((targetCals - proteinG * 4 - fatG * 9) / 4));
@@ -198,84 +218,53 @@ export const calculateAll = (form) => {
 
   const { bmr, bmrFormula } = getBMR(form);
   const tdee       = calcTDEE(bmr, form.jobMultiplier, form.trainingBonus, form.stepsBonus);
-  const targetCals = calcTargetCals(tdee, form.goal, form.cutDuration);
+  const targetCals = tdee + getGoalOffset(form, tdee);
 
-  const deficitStep =
-    form.goal === "Lose fat"     ? getProgressiveDeficit(form.cutDuration) :
-    form.goal === "Build muscle" ? getProgressiveSurplus(form.cutDuration) :
-    null;
+  const deficitStep = form.goal === "Build muscle" ? getProgressiveSurplus(form.cutDuration) : null;
 
   return applyCalorieLimit(form, { wKg, hCm, age, tdee, targetCals, deficitStep, bmrFormula });
 };
 
-// ─── Progressive deficit / metabolic adaptation analysis ─────────────────────
-// Based on: Leibel et al. 1995, Trexler et al. 2014 (metabolic adaptation)
+// ─── Advice for a diet already under way ──────────────────────────────────────
 
 export const analyseDeficitHistory = (form, results) => {
   if (form.goal !== "Lose fat") return null;
 
-  const weeks       = form.cutDuration ?? 0;
-  const weightLost  = parseFloat(form.weightLost) || 0;
+  const weeks  = form.cutDuration ?? 0;
+  const lostKg = form.weightLost ? toKg(form.weightLost, form.weightUnit) : 0;
+  const weekly = weeks > 0 && lostKg > 0 ? lostKg / weeks : null;
+  const share  = weekly && weekly / (toKg(form.weightVal, form.weightUnit) + lostKg);
 
-  // Adapted TDEE estimate — body downregulates ~10-15% after extended cuts
-  const adaptedTDEE = weeks >= 8
-    ? Math.round(results.tdee * (1 - (weeks >= 12 ? 0.12 : 0.08)))
-    : results.tdee;
-
-  // Rate of loss check (if weight lost data provided)
-  const weeklyLossKg = weeks > 0 && weightLost > 0 ? weightLost / weeks : null;
-
-  const alerts  = []; // 🚨 red — needs action
-  const warns   = []; // ⚠️  amber — watch out
-  const goods   = []; // ✅ green — on track
+  const alerts = [], warns = [], goods = [];
   let dietBreak = null;
-  let reverse   = null;
 
-  // ── Duration-based advice ──
   if (weeks === 0) {
-    goods.push("You're just starting — no adaptation to worry about yet. Stick to your target consistently for 2–3 weeks before drawing conclusions.");
+    goods.push("You're just starting. Stick to your target for 2–3 weeks before judging it, as weight jumps around from day to day.");
   } else if (weeks <= 4) {
-    goods.push("1–4 weeks in — too early for significant metabolic adaptation. Focus on consistency and hitting your protein target every day.");
+    goods.push("Early days. Focus on being consistent and hitting your protein most days.");
   } else if (weeks <= 8) {
-    warns.push(`~6 weeks in — mild metabolic adaptation may have started (burning ~5% less a day, estimated ${adaptedTDEE} kcal actual maintenance). If weight loss has stalled for 2+ weeks, take a 1-week diet break at ${results.tdee} kcal before continuing.`);
-    dietBreak = {
-      reason: "Mild adaptation detected",
-      cals: results.tdee,
-      duration: "1 week",
-      after: `Return to ${results.targetCals} kcal after the break`,
-    };
-  } else if (weeks <= 12) {
-    alerts.push(`~10 weeks in — significant metabolic adaptation likely (burning ~8% less a day). Your actual maintenance is now closer to ${adaptedTDEE} kcal, not ${results.tdee}. A 1–2 week diet break at ${adaptedTDEE} kcal is strongly recommended before your next cut phase.`);
-    dietBreak = {
-      reason: "Significant adaptation — diet break recommended",
-      cals: adaptedTDEE,
-      duration: "1–2 weeks",
-      after: `Resume cut at ${limitCals(form, adaptedTDEE, adaptedTDEE - 200)} kcal after the break`,
-    };
+    goods.push("A good stretch so far. If your weight hasn't moved for 2–3 weeks, do a check-in under Tools to update your target.");
   } else {
-    alerts.push(`12+ weeks in — this is a long cut. Metabolic adaptation is now significant (~12% reduction, estimated maintenance ${adaptedTDEE} kcal). Continuing in a deficit risks muscle loss, hormonal suppression, and rebound weight gain. A reverse diet back to ${adaptedTDEE} kcal is recommended before cutting again.`);
-    reverse = {
-      currentMaintenance: adaptedTDEE,
-      weeklyIncrease: 100,
-      targetMaintenance: results.tdee,
-      weeksToReverse: Math.ceil((results.tdee - adaptedTDEE) / 100),
+    warns.push(`You've been dieting for ${weeks >= 12 ? "over 12" : "about 10"} weeks. People often burn a little less by now and feel hungrier, so a break at maintenance can help before you carry on.`);
+    dietBreak = {
+      cals: results.tdee,
+      duration: "1–2 weeks",
+      after: `Go back to ${results.targetCals} kcal`,
     };
   }
 
-  // ── Rate of loss check ──
-  if (weeklyLossKg !== null) {
-    if (weeklyLossKg > 1.0) {
-      alerts.push(`You're losing ${weeklyLossKg.toFixed(1)}kg/week — this is too fast. Above 0.7–1kg/week, a significant portion of weight lost is muscle, not fat. Increase calories by 150–200 kcal to slow the rate.`);
-    } else if (weeklyLossKg > 0.7) {
-      warns.push(`Losing ${weeklyLossKg.toFixed(1)}kg/week — slightly aggressive but manageable. Keep protein very high (${results.proteinG}g+) to protect muscle.`);
-    } else if (weeklyLossKg < 0.1 && weeks >= 3) {
-      warns.push(`Only ${(weeklyLossKg * 1000).toFixed(0)}g/week lost — barely moving. Double-check your calorie tracking accuracy. Even small errors (sauces, oils, drinks) add up to 200–400 kcal/day.`);
+  if (share) {
+    const pace = `${toUnit(weekly, form.weightUnit)} a week`;
+    if (share > 0.01) {
+      alerts.push(`You've been losing about ${pace}. That's fast for your size and can cost you muscle. Eat more to slow it down: about 250 kcal extra a day for every ${toUnit(0.23, form.weightUnit)} a week.`);
+    } else if (share < 0.001 && weeks >= 3) {
+      warns.push(`You've lost about ${pace}, which is very slow. Oils, sauces and drinks are easy to miss when tracking.`);
     } else {
-      goods.push(`Losing ${weeklyLossKg.toFixed(2)}kg/week — ideal rate for fat loss while preserving muscle.`);
+      goods.push(`You've been losing about ${pace}, which is a sensible rate.`);
     }
   }
 
-  return { alerts, warns, goods, dietBreak, reverse };
+  return { alerts, warns, goods, dietBreak };
 };
 
 // ─── Build muscle phase analysis ─────────────────────────────────────────────
@@ -285,7 +274,7 @@ export const analyseBulkHistory = (form, results) => {
   if (form.goal !== "Build muscle") return null;
 
   const weeks       = form.cutDuration ?? 0;
-  const weightGained = parseFloat(form.weightLost) || 0; // reusing same field
+  const weightGained = form.weightLost ? toKg(form.weightLost, form.weightUnit) : 0; // reusing same field
   const weeklyGainKg = weeks > 0 && weightGained > 0 ? weightGained / weeks : null;
 
   const alerts = [], warns = [], goods = [];
@@ -299,7 +288,7 @@ export const analyseBulkHistory = (form, results) => {
   } else if (weeks <= 8) {
     goods.push("4–8 weeks in — prime hypertrophy window. This is where the real muscle growth happens. Stay in your surplus and don't get distracted by small scale fluctuations.");
   } else if (weeks <= 12) {
-    warns.push(`~10 weeks of bulking — you've likely made solid progress. Consider a 1–2 week maintenance phase at ${results.tdee} kcal to reset insulin sensitivity, reduce fat accumulation rate, and consolidate gains before the next bulk block.`);
+    warns.push(`~10 weeks of bulking — you've likely made solid progress. Consider a 1–2 week maintenance phase at ${results.tdee} kcal before the next bulk block.`);
     protocol = {
       type: "maintenance_break",
       title: "📋 Recommended: Maintenance Phase",
@@ -309,10 +298,10 @@ export const analyseBulkHistory = (form, results) => {
         { label: "Training",  value: "Maintain intensity — don't deload" },
         { label: "After",     value: `Resume bulk at ${results.targetCals} kcal` },
       ],
-      note: "Brief maintenance phases during a bulk reset hunger hormones (leptin/ghrelin), improve insulin sensitivity, and result in better lean mass to fat ratios in the next bulk block. (Barakat et al. 2020)",
+      note: "A short spell at maintenance limits how much fat you gain over a long bulk.",
     };
   } else {
-    alerts.push(`12+ weeks of continuous bulking — beyond this point, fat gain significantly outpaces muscle gain for most people. A 3–4 week mini cut at ${limitCals(form, results.tdee, results.tdee - 200)} kcal will strip excess fat, restore insulin sensitivity, and set you up for a more productive next bulk.`);
+    alerts.push(`12+ weeks of continuous bulking — beyond this point, fat gain significantly outpaces muscle gain for most people. A 3–4 week mini cut at ${limitCals(form, results.tdee, results.tdee - 200)} kcal can take some of that fat off before you bulk again.`);
     protocol = {
       type: "mini_cut",
       title: "✂️ Recommended: Mini Cut",
@@ -323,7 +312,7 @@ export const analyseBulkHistory = (form, results) => {
         { label: "Training",      value: "Maintain all lifts — this is not a diet, it's a reset" },
         { label: "After",         value: `Resume bulk at ${results.targetCals} kcal` },
       ],
-      note: "A mini cut after a long bulk preserves most muscle, reduces body fat percentage, and improves anabolic sensitivity — making the next bulk cleaner and more efficient. (Helms et al. 2014)",
+      note: "A mini cut after a long bulk keeps most of your muscle while taking some fat off.",
     };
   }
 
@@ -383,7 +372,7 @@ export const analyseRecompHistory = (form, results) => {
         { label: "If < 18% BF (men) / < 28% (women)", value: `Bulk: ${results.targetCals + 300} kcal for 12–16 weeks` },
         { label: "Protein", value: `Keep at ${results.proteinG}g throughout` },
       ],
-      note: "Simultaneous muscle gain and fat loss requires a significant hormonal advantage that diminishes with training age. Dedicated phases allow you to optimise hormonal environment for each specific goal. (Barakat et al. 2020)",
+      note: "Gaining muscle while losing fat gets harder the longer you train, so separate phases often work better.",
     };
   }
 
@@ -493,7 +482,7 @@ export const analysePerformanceHistory = (form, results) => {
 export const analyseGoalHistory = (form, results) => {
   if (form.cutDuration === undefined) return null;
   // This advice is about cutting and bulking phases, which isn't for under-18s.
-  if (parseInt(form.age) < ADULT_AGE) return null;
+  if (parseInt(form.age) < ADULT_AGE || isUnderweight(form)) return null;
   switch (form.goal) {
     case "Lose fat":            return analyseDeficitHistory(form, results);
     case "Build muscle":        return analyseBulkHistory(form, results);

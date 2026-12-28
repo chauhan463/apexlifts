@@ -122,3 +122,21 @@
   background: var(--orange);
   flex-shrink: 0;
 }
+
+.planDayHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.editBtn {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px -8px 0 0;
+  background: none;
+  border: none;
+  color: var(--orange);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.warn { margin-bottom: 12px; font-size: 0.86rem; color: var(--orange); }

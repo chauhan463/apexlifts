@@ -1,0 +1,46 @@
+.nameField { display: block; margin: 0 0 6px; letter-spacing: 0; text-transform: none; }
+.nameField span { display: block; margin-bottom: 4px; font-size: 0.78rem; font-weight: 500; color: var(--muted2); }
+.nameField input { width: 100%; padding: 10px 12px; font-size: 1rem; font-weight: 600; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { padding: 12px 0 8px; border-bottom: 1px solid var(--border); }
+.name { margin-bottom: 6px; font-size: 0.94rem; font-weight: 600; overflow-wrap: anywhere; }
+
+.controls { display: flex; align-items: center; gap: 4px; color: var(--muted2); }
+.controls input { flex: 0 0 48px; width: 48px; min-height: 44px; padding: 6px 2px; font-size: 1rem; text-align: center; }
+.gap { flex: 1; }
+.controls button {
+  min-width: 40px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--muted2);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.controls button:hover { color: var(--orange); }
+.controls button:disabled { opacity: 0.3; cursor: default; }
+.controls .swap { padding: 0 4px; color: var(--orange); font-size: 0.86rem; font-weight: 600; }
+
+.add {
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--orange);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.also { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0; font-size: 0.86rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text); cursor: pointer; }
+.also input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--orange); }
+
+.note { font-size: 0.84rem; color: var(--orange); }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+.actions button { flex: 1; margin: 0; }

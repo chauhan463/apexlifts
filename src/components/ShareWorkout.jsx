@@ -1,4 +1,4 @@
-import { startCard, roundRect, DISPLAY_FONT, BODY_FONT } from "../utils/cardCanvas";
+import { APP_LINK, INVITE, startCard, roundRect, DISPLAY_FONT, BODY_FONT } from "../utils/cardCanvas";
 import { FRONT_REGIONS, BACK_REGIONS } from "../utils/anatomyRegions";
 import { MUSCLES, SHADE_STEPS, countDoneSets, getMuscleSets, tierForSets } from "../utils/muscleMap";
 import { findNewRecords, formatNumber, getBests, getVolume, setsBefore } from "../utils/strength";
@@ -178,10 +178,10 @@ export default function ShareWorkout({ sessionName, dateLabel, exercises, logs, 
       label="Share your workout"
       draw={drawWorkout}
       data={{ sessionName, dateLabel, unit, lines, sets, volume, tiers }}
-      fileName={`apex-lifts-workout-${iso}`}
+      fileName={`workout-${iso}`}
       shareLabel="Share my workout"
       title={sessionName}
-      text={`${summary}. Logged with apexlifts.vercel.app`}
+      text={`${summary}. ${INVITE} https://${APP_LINK}`}
     />
   );
 }

@@ -1,20 +1,22 @@
 import { useState } from "react";
 import styles from "./DietReview.module.css";
 
-const analyseCalories = (currentCals, targetCals, tdee, goal) => {
+const analyseCalories = (currentCals, targetCals, tdee, chosenGoal) => {
+  // Someone who shouldn't be in a deficit gets maintenance advice, whatever their goal.
+  const noDeficit = (chosenGoal === "Lose fat" || chosenGoal === "Recomposition") && targetCals >= tdee;
+  const goal = noDeficit ? "Maintain weight" : chosenGoal;
   const vsTarget = currentCals - targetCals;
   const vsTDEE   = currentCals - tdee;
 
   switch (goal) {
     case "Lose fat": {
-      const deficit = tdee - currentCals;
       if (Math.abs(vsTarget) <= 100)
-        return "✅ Calories right on target — ideal deficit for fat loss while protecting muscle.";
+        return "✅ Calories right on target for losing fat while keeping muscle.";
       if (currentCals > tdee)
         return `❌ You're ${Math.abs(vsTDEE)} kcal above maintenance — you won't lose fat here. Drop below ${tdee} kcal to start.`;
-      if (deficit <= 400)
-        return `⚠️ You're in a ${deficit} kcal deficit — deeper than the recommended 200, but manageable. Keep protein high to spare muscle.`;
-      return `🚨 A ${deficit} kcal deficit is too aggressive — your body will burn muscle. Eat at least ${tdee - 400} kcal and prioritise protein.`;
+      if (vsTarget > 0)
+        return `⚠️ You're losing slowly: ${vsTarget} kcal over your target. Eat around ${targetCals} kcal to lose at the pace you chose.`;
+      return `🚨 You're eating ${-vsTarget} kcal under your target. That can cost you muscle, so eat around ${targetCals} kcal and keep protein high.`;
     }
     case "Build muscle": {
       if (Math.abs(vsTarget) <= 100)
@@ -104,7 +106,7 @@ export default function DietReview({ form, results }) {
     <div>
       <div className="section-label">Diet check-in</div>
       <p className={styles.desc}>
-        Tell us what you're eating now — we'll compare it to your targets and tell you exactly what to fix.
+        Tell us what you're eating now — we'll compare it to your targets and suggest what to change.
       </p>
       <div className={styles.inner}>
         <div className="row-2">

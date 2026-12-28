@@ -1,21 +1,6 @@
 import styles from "./DeficitStep.module.css";
 
 const CONFIGS = {
-  "Lose fat": {
-    key:   "deficit",
-    steps: [
-      { weeks: "0–4 wks",  value: -200, label: "Foundation", display: "−200 kcal" },
-      { weeks: "4–8 wks",  value: -300, label: "Step 1",     display: "−300 kcal" },
-      { weeks: "8–12 wks", value: -400, label: "Step 2",     display: "−400 kcal" },
-      { weeks: "12+ wks",  value: null, label: "Diet Break", display: "🔄 Break"  },
-    ],
-    next: {
-      [-200]: "Next step at week 4: deficit increases to −300 kcal as your body begins adapting.",
-      [-300]: "Next step at week 8: deficit increases to −400 kcal. After week 12, a diet break resets your metabolism.",
-      [-400]: (tdee) => `At week 12, take a diet break at ${tdee} kcal for 1–2 weeks before continuing.`,
-    },
-    finalLabel: "Maximum deficit reached",
-  },
   "Build muscle": {
     key:   "surplus",
     steps: [
@@ -29,7 +14,7 @@ const CONFIGS = {
       [150]: "Next step at week 1: surplus increases to +200 kcal as muscle protein synthesis ramps up.",
       [200]: "Next step at week 4: surplus increases to +300 kcal — the prime hypertrophy window.",
       [300]: (_, label) => label === "Sustain surplus"
-        ? "At week 12, a 3–4 week mini cut at −200 kcal will restore insulin sensitivity for a better next bulk."
+        ? "At week 12, a 3–4 week mini cut at −200 kcal can take some fat off before you bulk again."
         : "Maintain this surplus through weeks 8–12. Focus on progressive overload, not more food.",
     },
     finalLabel: "Mini cut recommended",

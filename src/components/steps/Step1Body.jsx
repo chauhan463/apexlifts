@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { calcBMR, toCm, toKg } from "../../utils/calculations";
+import { ADULT_AGE, calcBMR, getPace, isUnderweight, toCm, toKg } from "../../utils/calculations";
+import BodyFat from "../BodyFat";
 import styles from "./Steps.module.css";
 
 // Parse "5'10" stored value back to { ft, inch }
@@ -50,9 +51,15 @@ const validate = (form) => {
 
 export default function StepBody({ form, onChange, onNext, onBack }) {
   const [showOptional, setShowOptional] = useState(false);
+  const [estimating, setEstimating] = useState(false);
 
   const errors = validate(form);
   const canProceed = form.age && form.heightVal && form.weightVal && Object.keys(errors).length === 0;
+
+  const cutting = form.goal === "Lose fat" || form.goal === "Recomposition";
+  const adult = parseInt(form.age) >= ADULT_AGE;
+  const tooLight = canProceed && adult && cutting && isUnderweight(form);
+  const slowed = canProceed && adult && form.goal === "Lose fat" && !tooLight && getPace(form).id !== (form.pace ?? "slow");
 
   const { ft, inch } = parseFtIn(form.heightVal);
 
@@ -67,6 +74,8 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
       const converted = nextUnit === "lbs" ? num * 2.20462 : num * 0.453592;
       onChange("weightVal", String(Math.round(converted * 10) / 10));
     }
+    const change = parseFloat(form.weightLost); // typed on the goal step, in the old unit
+    if (change > 0) onChange("weightLost", String(Math.round(change * (nextUnit === "lbs" ? 2.20462 : 0.453592) * 10) / 10));
     onChange("weightUnit", nextUnit);
   };
 
@@ -86,7 +95,7 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
       <div className={styles.header}>
         <div className={styles.eyebrow}>Step 2 of 3 — Your Body</div>
         <h2 className={styles.title}>Tell us about your body</h2>
-        <p className={styles.sub}>Precise inputs = precise outputs. No estimates, no averages.</p>
+        <p className={styles.sub}>We use these to estimate how much you burn in a day.</p>
       </div>
 
       <div className="card">
@@ -203,7 +212,7 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
             </div>
             <div className="field">
               <label>
-                Body fat % <span>(unlocks Katch-McArdle, more accurate than Mifflin-St Jeor)</span>
+                Body fat % <span>(helps most if you're muscular)</span>
               </label>
               <input
                 type="number"
@@ -212,8 +221,31 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
                 value={form.bodyFat}
                 onChange={(e) => onChange("bodyFat", e.target.value)}
               />
+              {!estimating && (
+                <button type="button" className={styles.estimate} disabled={!canProceed} onClick={() => setEstimating(true)}>
+                  {canProceed ? "Don't know it? Estimate it" : "Fill in age, height and weight to estimate it"}
+                </button>
+              )}
             </div>
+            {estimating && canProceed && (
+              <BodyFat
+                form={form}
+                onUse={(percent, body) => { onChange("bodyFat", String(percent)); onChange("body", body); setEstimating(false); }}
+              />
+            )}
           </div>
+        )}
+
+        {tooLight && (
+          <div className={styles.preview} role="status">
+            Your weight is below the healthy range for your height, so we won&apos;t set a fat-loss target. Your plan will hold your weight instead.
+            <button type="button" className={styles.estimate} onClick={() => { onChange("goal", "Build muscle"); onChange("cutDuration", 0); onChange("weightLost", ""); }}>
+              Switch to building muscle
+            </button>
+          </div>
+        )}
+        {slowed && (
+          <div className={styles.preview} role="status">You&apos;re already light for your height, so we&apos;ll keep fat loss slow.</div>
         )}
 
         {/* Live calorie preview */}
@@ -221,7 +253,7 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
           <div className={styles.preview}>
             Your maintenance is roughly{" "}
             <strong>~{roughMaintenance.toLocaleString()} kcal</strong>
-            {" "}— complete the next step to get your exact number.
+            {" "}— the next step refines this.
           </div>
         )}
 

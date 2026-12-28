@@ -1,0 +1,32 @@
+.wrap { display: flex; flex-direction: column; gap: 10px; }
+.wrap :global(.btn) { margin: 6px 0 0; }
+.note { font-size: 0.82rem; line-height: 1.5; color: var(--muted2); }
+.note strong { color: var(--text); }
+.heading { margin-top: 8px; font-size: 0.94rem; }
+
+.select, .field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; margin: 0; font-size: 0.9rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text); }
+.select span, .field > span { color: var(--text); }
+.select select { width: auto; min-height: 44px; font-size: 1rem; }
+.field small { display: block; font-size: 0.76rem; font-weight: 400; color: var(--muted2); }
+.input { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; }
+.input input { width: 84px; min-height: 44px; padding: 8px; font-size: 1rem; text-align: center; }
+.field .error { grid-column: 1 / -1; }
+.error, .warn { font-size: 0.82rem; color: var(--orange) !important; }
+
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.photo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot { display: flex; justify-content: center; height: 220px; overflow: hidden; background: var(--bg2); border-radius: var(--radius-sm); }
+.shot canvas { max-width: 100%; height: 100%; object-fit: contain; }
+.pick { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; padding: 6px; border: 1px dashed var(--border2); border-radius: var(--radius-sm); font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-align: center; text-transform: none; color: var(--orange); cursor: pointer; }
+.pick:hover, .pick:focus-within { border-color: var(--orange); }
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.off { opacity: 0.6; cursor: default; }
+.link { min-height: 40px; background: none; border: none; color: var(--muted2); font: inherit; font-size: 0.82rem; cursor: pointer; }
+
+.result { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; padding: 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.big { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
+.range { font-size: 0.92rem; }
+.facts { font-size: 0.84rem; }
+.facts > div { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-top: 1px solid var(--border); }
+.facts dt { color: var(--muted2); }
+.facts dd { text-align: right; }

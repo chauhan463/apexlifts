@@ -1,8 +1,8 @@
-import { startCard, roundRect, DISPLAY_FONT, BODY_FONT } from "../../utils/cardCanvas";
+import { APP_LINK, INVITE, startCard, roundRect, DISPLAY_FONT, BODY_FONT } from "../../utils/cardCanvas";
 import CardPreview from "../CardPreview";
 
 const drawPlan = (canvas, format, { form, results }) => {
-  const { ctx, W, isStory, topPad } = startCard(canvas, format, "Science-backed · Zero guesswork");
+  const { ctx, W, isStory, topPad } = startCard(canvas, format);
 
   // Hero name
   const name = form.name ? `${form.name}'s` : "Your";
@@ -69,10 +69,10 @@ export default function ShareCard({ form, results }) {
       label="Share card"
       draw={drawPlan}
       data={{ form, results }}
-      fileName="apex-lifts-plan"
+      fileName="my-plan"
       shareLabel="Share my plan"
-      title={`${form.name ? form.name + "'s" : "My"} Apex.Lifts plan`}
-      text={`${results.targetCals} kcal · ${results.proteinG}g protein — get yours free at apexlifts.vercel.app`}
+      title={`${form.name ? form.name + "'s" : "My"} plan`}
+      text={`${results.targetCals} kcal · ${results.proteinG}g protein. ${INVITE} https://${APP_LINK}`}
     />
   );
 }

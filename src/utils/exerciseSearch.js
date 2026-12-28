@@ -1,4 +1,4 @@
-import { DEMO_LIBRARY, simplify } from "./exerciseDemos";
+import { DEMO_LIBRARY, isSameExercise, simplify } from "./exerciseDemos";
 import { getMusclesForExercise, MUSCLE_LABELS } from "./muscleMap";
 
 // Everyday words for groups of muscles.
@@ -53,4 +53,13 @@ export function searchExercises(text) {
     .filter(({ score }) => score > 0)
     .sort((a, b) => a.score - b.score || a.entry.name.localeCompare(b.entry.name))
     .map(({ entry }) => entry);
+}
+
+// Other exercises whose main muscle is the same, leaving out any in `current`.
+export function findAlternatives(name, current) {
+  const muscle = getMusclesForExercise(name)[0];
+  if (!muscle) return [];
+  return DEMO_LIBRARY.map((demo) => demo.name)
+    .filter((other) => getMusclesForExercise(other)[0] === muscle && !current.some((c) => isSameExercise(c, other)))
+    .map((other) => ENTRIES.find((entry) => entry.name === other));
 }

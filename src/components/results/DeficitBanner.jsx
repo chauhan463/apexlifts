@@ -21,9 +21,9 @@ const Protocol = ({ protocol }) => {
 export default function DeficitBanner({ analysis }) {
   if (!analysis) return null;
 
-  const { alerts, warns, goods, dietBreak, reverse, protocol } = analysis;
+  const { alerts, warns, goods, dietBreak, protocol } = analysis;
 
-  // Support both old (dietBreak/reverse) and new (protocol) structure
+  // Support both old (dietBreak) and new (protocol) structure
   const shownProtocol = protocol || (dietBreak ? {
     title: "📋 Recommended: Diet Break",
     rows: [
@@ -31,16 +31,7 @@ export default function DeficitBanner({ analysis }) {
       { label: "Duration",  value: dietBreak.duration },
       { label: "After",     value: dietBreak.after },
     ],
-    note: "A diet break at maintenance resets leptin, reduces cortisol, and restores metabolic rate — making the next cut phase more effective.",
-  } : null) || (reverse ? {
-    title: "🔄 Recommended: Reverse Diet",
-    rows: [
-      { label: "Current adapted maintenance", value: `${reverse.currentMaintenance} kcal` },
-      { label: "Increase by",                 value: `+${reverse.weeklyIncrease} kcal / week` },
-      { label: "Target maintenance",          value: `${reverse.targetMaintenance} kcal` },
-      { label: "Estimated time",              value: `~${reverse.weeksToReverse} weeks` },
-    ],
-    note: "Slowly increasing calories trains your metabolism back up without adding fat. Then cut again from a higher, healthier baseline.",
+    note: "A break at maintenance makes a long diet easier to stick to.",
   } : null);
 
   return (

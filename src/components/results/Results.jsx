@@ -5,9 +5,10 @@ import DeficitBanner   from "./DeficitBanner";
 import DeficitStep     from "./DeficitStep";
 import ShareCard       from "./ShareCard";
 import MacroFoodGuide  from "./MacroFoodGuide";
+import BodyFat         from "../BodyFat";
 import CheckIn         from "./CheckIn";
 import styles          from "./Results.module.css";
-import { analyseGoalHistory, getMinimumCals } from "../../utils/calculations";
+import { analyseGoalHistory, getMinimumCals, toUnit } from "../../utils/calculations";
 
 const TABS = ["Training", "Overview", "Nutrition", "Tools"];
 
@@ -55,6 +56,7 @@ export default function Results({
   onSaveAccount,
   onRestart,
   onApplyRecalibration,
+  onApplyBodyFat,
   onEditStats,
   initialTab,
   isNew, // just finished the questions, so lead with the numbers
@@ -144,6 +146,18 @@ export default function Results({
               You&apos;re under 18, so your target doesn&apos;t go below maintenance. Talk to a doctor before trying to lose weight.
             </p>
           )}
+          {results.calorieLimit === "underweight" && (
+            <p className={styles.explain}>
+              Your weight is below the healthy range for your height, so your target doesn&apos;t go below maintenance.
+              Building muscle may be a better goal. If you&apos;re losing weight without trying, or worry about eating, talk to a doctor.
+            </p>
+          )}
+          {form.goal === "Lose fat" && targetCals < tdee && (
+            <p className={styles.explain}>
+              At this target you&apos;d lose about {toUnit(((tdee - targetCals) * 7) / 7700, form.weightUnit)} a week.
+              These numbers are estimates, so check in after a week or two to adjust them.
+            </p>
+          )}
           {results.calorieLimit === "minimum" && (
             <p className={styles.explain}>
               We stop lowering calories at {getMinimumCals(form).toLocaleString()} kcal, or at maintenance if you burn less than that.
@@ -206,6 +220,10 @@ export default function Results({
       {tab === "Tools" && (
         <div className={styles.tabPanel}>
           <CheckIn form={form} results={results} weighedAt={weighedAt} userId={userId} onApplyRecalibration={onApplyRecalibration} />
+          <hr className="divider" />
+          <div className="section-label">Body fat estimate</div>
+          {form.bodyFat && <p className={styles.explain}>Saved: about {form.bodyFat}%</p>}
+          <BodyFat form={form} useLabel="Use in my calories" onUse={onApplyBodyFat} />
           <hr className="divider" />
           <ShareCard form={form} results={results} />
         </div>

@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { getExerciseDemo, isSameExercise } from "../utils/exerciseDemos";
-import { searchExercises } from "../utils/exerciseSearch";
+import { findAlternatives, searchExercises } from "../utils/exerciseSearch";
 import ShowMeHow from "./ShowMeHow";
 import styles from "./AddExercise.module.css";
 
 const FIRST_RESULTS = 6;
 
 // Search for an exercise, watch how it's done, then add it. Anything that isn't
-// in the list can still be added under the name typed.
-export default function AddExercise({ gender, current, onAdd, onCancel }) {
+// in the list can still be added under the name typed. With `like`, exercises for
+// the same muscle are offered before anything is typed.
+export default function AddExercise({ gender, current, like, onAdd, onCancel }) {
   const [text, setText]       = useState("");
   const [showAll, setShowAll] = useState(false);
   const typed   = text.trim();
-  const results = searchExercises(typed);
+  const similar = !typed && like ? findAlternatives(like, current) : [];
+  const results = typed ? searchExercises(typed) : similar;
   const shown   = showAll ? results : results.slice(0, FIRST_RESULTS);
 
   return (
@@ -31,7 +33,9 @@ export default function AddExercise({ gender, current, onAdd, onCancel }) {
         <button type="button" className={styles.link} onClick={onCancel}>Cancel</button>
       </form>
 
-      {!typed && <p className={styles.note}>Try "hip thrust" or "chest".</p>}
+      {!typed && (
+        <p className={styles.note}>{similar.length > 0 ? "These work the same muscle:" : 'Try "hip thrust" or "chest".'}</p>
+      )}
 
       {shown.length > 0 && (
         <ul className={styles.list}>

@@ -1,8 +1,8 @@
 # Apex.Lifts
 
-A science-backed nutrition and training tool built for people who want real numbers, not generic advice.
+A nutrition and training tool that estimates your calories and macros, builds a training plan and logs your workouts.
 
-No account. No email. Runs entirely in the browser — your data never leaves your device (see [Storage](#storage) below for exactly what that means).
+Works without an account. Sign in to keep your data across devices (see [Storage](#storage)).
 
 ---
 
@@ -11,7 +11,7 @@ No account. No email. Runs entirely in the browser — your data never leaves yo
 **1. Goal-first flow**
 Asks what you're training for before collecting your stats — so every number you enter has a purpose.
 
-**2. Precise calorie & macro calculation**
+**2. Calorie & macro estimates**
 Uses the Mifflin-St Jeor equation (or Katch-McArdle if you know your body fat %) with separate multipliers for job activity, training frequency, and daily steps. Most apps bundle these together — this one doesn't.
 
 **3. A dashboard, not just a one-off result**
@@ -37,6 +37,9 @@ Leave mid-way and come back — your progress is saved locally.
 
 **10. Quick log**
 Type or say "2 roti, 1 katori dal" or "3x10 incline db press 22.5kg rpe 8", check what was understood, and save. Food fills the calorie and macro bars on Home; sets join today's workout. It reads entries on the device, or with Gemini for signed-in adults if you turn it on.
+
+**11. Body fat estimate**
+Combines published formulas (BMI, relative fat mass, US Navy, and a triceps formula made with Asian Indian adults) from an optional tape and optional front and side photos. Photos are measured in the browser with MediaPipe and never uploaded. Sources and accuracy are noted in `src/utils/bodyFat.js`.
 
 ---
 
@@ -135,13 +138,14 @@ If body fat % is provided, switches to **Katch-McArdle (1975)**:
 - `TDEE = BMR × jobMultiplier + trainingBonus + stepsBonus`
 
 **Calorie target** — Goal adjustment applied on top of TDEE:
-- Lose fat: −200 kcal
-- Build muscle: +300 kcal
+- Lose fat: 0.25%, 0.5% or 0.75% of body weight a week, whichever pace is chosen, up to 25% of TDEE or 750 kcal a day. Never below 1,400 kcal (women) or 1,600 kcal (everyone else), or TDEE if that's lower
+- No deficit for anyone under 18 or with a BMI under 18.5, and only the slow pace under a BMI of 20
+- Build muscle: +150 to +300 kcal
 - Recomposition: −100 kcal
 - Maintain: ±0
 - Performance: +150 kcal
 
-**Macros** — Protein is set at 2.0g/kg bodyweight, fats at 25% of target calories, remainder to carbs.
+**Macros** — Protein is 1.8–2.4g/kg by goal, counting body weight only up to a BMI of 25; fats at 25% of target calories, remainder to carbs.
 
 **TDEE recalibration** — After 7 days:
 ```

@@ -195,6 +195,11 @@
 }
 
 /* â”€â”€ Step hint inside pills (NEAT guide for steps) â”€â”€ */
+.pillStack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .pillHint {
   display: block;
   font-size: 0.65rem;
@@ -277,3 +282,6 @@
   animation: fadeUp 0.3s ease both;
 }
 .preview strong { color: var(--orange); }
+
+.estimate { min-height: 44px; padding: 0; background: none; border: none; color: var(--orange); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.estimate:disabled { color: var(--muted2); font-weight: 400; cursor: default; }

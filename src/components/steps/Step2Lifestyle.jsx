@@ -10,7 +10,7 @@ const Section = ({ label, items, selected, onSelect }) => (
           type="button"
           key={item.label}
           aria-pressed={selected === item.label}
-          className={`pill${selected === item.label ? " active" : ""}`}
+          className={`pill ${item.hint ? styles.pillStack : ""}${selected === item.label ? " active" : ""}`}
           onClick={() => onSelect(item)}
         >
           {item.label}

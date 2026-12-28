@@ -40,6 +40,7 @@ const INITIAL_FORM = {
   goal: "",
   cutDuration: undefined,
   weightLost: "",
+  pace: "steady",
 };
 
 const STEP_NAMES = { 1: "Your Goal", 2: "Your Body", 3: "Your Lifestyle" };
@@ -169,14 +170,19 @@ export default function App() {
       try {
         const calc = calculateAll(form);
         const newProfile = { form, results: calc, savedAt: Date.now() };
+        const saved = await saveProfile(activeUserId, newProfile);
+        if (!saved && realUserId) {
+          setError("Couldn't save your plan. Check your connection, then try again.");
+          setLoading(false);
+          return;
+        }
         setResults(calc);
         setProfile(newProfile);
-        await saveProfile(activeUserId, newProfile);
         localStorage.removeItem(SESSION_KEY);
         setPlanTab(undefined);
         setIsNewPlan(true);
         setStep(4);
-        showToast(realUserId ? "Plan saved ✓" : "Your plan is ready ✓");
+        showToast(realUserId ? "Plan saved ✓" : saved ? "Your plan is ready ✓" : "This browser can't store your plan, so it will be lost when you close it.");
       } catch {
         setError("Something went wrong — please check your inputs.");
       }
@@ -193,6 +199,23 @@ export default function App() {
     setProfile(updatedProfile);
     saveProfile(activeUserId, updatedProfile).then((saved) =>
       showToast(saved ? "Calorie target updated ✓" : "Couldn't save your new target. Check your connection."));
+  };
+
+  const handleApplyBodyFat = (percent, body) => {
+    const nextForm = { ...profile.form, bodyFat: String(percent), body };
+    // After a check-in the target comes from real weigh-ins, which beat any formula, so keep it.
+    const checkedIn = results.tdee !== calculateAll(profile.form).tdee;
+    const nextResults = checkedIn ? results : calculateAll(nextForm);
+    const updated = { ...profile, form: nextForm, results: nextResults }; // savedAt is the last weigh-in
+    saveProfile(activeUserId, updated).then((saved) => {
+      if (!saved) { showToast("Couldn't save. Check your connection, then try again."); return; }
+      setForm(nextForm);
+      setResults(nextResults);
+      setProfile(updated);
+      showToast(checkedIn
+        ? "Saved. Your calories stay the same, as they come from your weigh-ins."
+        : `Saved. Your target is now ${nextResults.targetCals.toLocaleString()} kcal ✓`);
+    });
   };
 
   const handleTryDemo = async () => {
@@ -413,6 +436,7 @@ export default function App() {
             onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
             onRestart={() => setConfirmResetOpen(true)}
             onApplyRecalibration={handleApplyRecalibration}
+            onApplyBodyFat={handleApplyBodyFat}
             onEditStats={handleEditStats}
             initialTab={planTab}
             isNew={isNewPlan}

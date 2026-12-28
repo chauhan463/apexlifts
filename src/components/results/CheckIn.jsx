@@ -211,6 +211,7 @@ export default function CheckIn({ form, results, weighedAt, userId, onApplyRecal
                     ? "Your estimate was accurate. Keep going — no adjustment needed."
                     : `Your weight suggests you burn ${Math.abs(calc.tdeeDiff)} kcal ${calc.tdeeDiff < 0 ? "less" : "more"} a day than we thought.`}
                   {calc.capped && ` One weigh-in can be off, so we change your numbers by at most ${MAX_STEP} kcal at a time.`}
+                  {calc.updated.calorieLimit === "underweight" && " You're below the healthy weight range for your height, so this holds your weight."}
                   {calc.updated.calorieLimit === "minimum" && " We've stopped at your lowest safe target."}
                 </p>
                 <p className={styles.noiseWarning}>

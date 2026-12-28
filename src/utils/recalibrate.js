@@ -38,8 +38,9 @@ export function recalibrate(form, results, newKg, { kg, days }) {
   // Odd weigh-ins in a row mustn't add up to something no body does.
   const { bmr } = getBMR(form);
   const newTDEE = Math.round(clamp(stepped, bmr, bmr * MAX_ACTIVITY));
-  const updated = applyCalorieLimit(form, {
-    ...results, wKg: newKg, tdee: newTDEE, targetCals: newTDEE + getGoalOffset(form),
+  const nextForm = { ...form, weightVal: String(newKg), weightUnit: "kg" }; // limits depend on weight
+  const updated = applyCalorieLimit(nextForm, {
+    ...results, wKg: newKg, tdee: newTDEE, targetCals: newTDEE + getGoalOffset(nextForm, newTDEE),
   });
   return {
     days,
