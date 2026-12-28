@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { getTodayLabel, loadPlan, getTodaysSession, findNextSession } from "../utils/trainingPlan";
+import { getTodayLabel, loadPlan, getTodaysSession, findNextSession, parseExercise } from "../utils/trainingPlan";
 import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
 import { loadCheckins } from "../utils/checkins";
+import MuscleMap from "./MuscleMap";
 import styles from "./Dashboard.module.css";
 
 function WeightSparkline({ checkins }) {
@@ -207,6 +208,19 @@ export default function Dashboard({
               </div>
             )}
           </div>
+
+          {(plan || workoutLogs.length > 0) && (
+            <div className={`card ${styles.cardFull}`}>
+              <div className="section-label">Body map</div>
+              <MuscleMap
+                today={todaysLog?.exercises}
+                logs={workoutLogs}
+                iso={todayISO()}
+                planned={todaysSession?.session.exercises.map(parseExercise)}
+                initialView="week"
+              />
+            </div>
+          )}
         </div>
 
         {/* ── Right Column: Targets & Retention Trends ── */}

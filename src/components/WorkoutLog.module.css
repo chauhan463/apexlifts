@@ -37,13 +37,6 @@
   color: var(--muted2);
 }
 
-.mapHint {
-  margin-top: 12px;
-  text-align: center;
-  font-size: 0.8rem;
-  color: var(--muted2);
-}
-
 /* â”€â”€ Per-exercise card â”€â”€ */
 .exHead {
   display: flex;

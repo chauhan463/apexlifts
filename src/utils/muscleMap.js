@@ -1,3 +1,5 @@
+import { isSetDone, todayISO } from "./workoutLog";
+
 // Canonical muscle groups the anatomy figure knows how to highlight.
 export const MUSCLES = [
   "chest", "back", "shoulders", "biceps", "triceps",
@@ -90,22 +92,45 @@ export function getMusclesForExercise(name) {
   return [...hit];
 }
 
-// Tally how many distinct exercises train each muscle — one vote per
-// exercise, not per set, so a 5×5 squat doesn't outweigh variety.
-export function getMuscleHitCounts(exerciseNames) {
-  const counts = Object.fromEntries(MUSCLES.map((m) => [m, 0]));
-  for (const name of exerciseNames) {
-    for (const muscle of getMusclesForExercise(name)) {
-      counts[muscle] = (counts[muscle] ?? 0) + 1;
-    }
+// Adds up sets per muscle from [{ name, sets }], where sets is a number.
+// The first muscle listed for an exercise is its main one and gets the full
+// set. Helper muscles get half, so bench press doesn't count as triceps work
+// as much as pushdowns do.
+export function getMuscleSets(exercises) {
+  const totals = Object.fromEntries(MUSCLES.map((m) => [m, 0]));
+  for (const { name, sets } of exercises) {
+    getMusclesForExercise(name).forEach((muscle, i) => {
+      totals[muscle] += i === 0 ? sets : sets / 2;
+    });
   }
-  return counts;
+  return totals;
 }
 
-// Buckets a raw hit count into a highlight tier the figure can color.
-export function tierForCount(count) {
-  if (count <= 0) return 0;
-  if (count === 1) return 1;
-  if (count === 2) return 2;
+// Logged exercises -> [{ name, sets }], counting completed sets only.
+export function countDoneSets(exercises) {
+  return (exercises || []).map((ex) => ({
+    name: ex.name,
+    sets: (ex.sets || []).filter(isSetDone).length,
+  }));
+}
+
+// Exercises from the six days before `iso`. With today added, that's 7 days.
+export function exercisesFromPastWeek(logs, iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const start = todayISO(new Date(y, m - 1, d - 6));
+  return logs
+    .filter((log) => log.date >= start && log.date < iso)
+    .flatMap((log) => log.exercises || []);
+}
+
+// Sets needed for the medium and strong shades. Around 10 weekly sets per
+// muscle is a common target for growth, so that's where a week turns strong.
+export const SHADE_STEPS = { day: [3, 6], week: [5, 10] };
+
+// Buckets a set total into the shade the figure uses (0 = not trained).
+export function tierForSets(sets, [medium, strong]) {
+  if (sets <= 0) return 0;
+  if (sets < medium) return 1;
+  if (sets < strong) return 2;
   return 3;
 }

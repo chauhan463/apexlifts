@@ -24,6 +24,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   const [loading, setLoading]     = useState(true);
   const [session, setSession]     = useState(null); // { day, session: { name, exercises[] } } or null
   const [exercises, setExercises] = useState([]);
+  const [logs, setLogs]           = useState([]); // earlier workouts, for the 7-day body map
   const [newExName, setNewExName] = useState("");
   const [adding, setAdding]       = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -73,6 +74,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
 
       if (cancelled) return;
       lastQueued.current = JSON.stringify(toLoggedExercises(initial));
+      setLogs(logs);
       setSession(sess);
       setExercises(initial);
       setLoading(false);
@@ -184,7 +186,6 @@ export default function WorkoutLog({ profile, userId, onBack }) {
 
   const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0);
   const doneSets  = exercises.reduce((n, ex) => n + ex.sets.filter(isSetDone).length, 0);
-  const trained   = exercises.filter((ex) => ex.sets.some(isSetDone)).map((ex) => ex.name);
 
   return (
     <div className={styles.wrap}>
@@ -199,11 +200,8 @@ export default function WorkoutLog({ profile, userId, onBack }) {
       </div>
 
       <div className="card">
-        <div className="section-label">Muscles hit today</div>
-        <MuscleMap exerciseNames={trained} />
-        {trained.length === 0 && (
-          <p className={styles.mapHint}>Muscles light up as you complete sets.</p>
-        )}
+        <div className="section-label">Body map</div>
+        <MuscleMap today={exercises} logs={logs} iso={iso} />
       </div>
 
       {exercises.map((ex, exIdx) => (

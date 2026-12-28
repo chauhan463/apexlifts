@@ -4,6 +4,36 @@
   gap: 14px;
 }
 
+/* ── Today / Last 7 days ── */
+.switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.switch button {
+  min-height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.switch button:hover { color: var(--text); }
+.switch button[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--surface2);
+  border-color: var(--border2);
+}
+
 .figures {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -80,6 +110,7 @@
 
 /* ── Hit-muscle chips ── */
 .chips {
+  list-style: none;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -98,6 +129,21 @@
 .chip.t1 { background: rgba(255, 92, 0, 0.12); border-color: rgba(255, 92, 0, 0.3); color: var(--text); }
 .chip.t2 { background: rgba(255, 92, 0, 0.22); border-color: rgba(255, 92, 0, 0.5); color: var(--text); }
 .chip.t3 { background: var(--orange-dim); border-color: var(--orange); color: var(--orange); }
+
+.chipSets {
+  margin-left: 4px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted2);
+}
+
+.missed,
+.note {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted2);
+}
+.missed strong { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
   .skin, .cloth { animation: none; }
