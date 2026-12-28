@@ -1,10 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500&display=swap');
-
-/* ── Reset & base ── */
+/* â”€â”€ Reset & base â”€â”€ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Backgrounds — subtle cool-dark, not pure black void */
+  /* Typography â€” clean modern startup pairing */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Backgrounds â€” subtle cool-dark, not pure black void */
   --bg:         #0d0d0f;
   --bg2:        #121214;
   --surface:    #17171a;
@@ -14,10 +16,10 @@
   --border:     #252528;
   --border2:    #323236;
 
-  /* Text — muted values boosted for WCAG readability */
-  --text:       #f0ede8;
-  --muted:      #6a6a6a;
-  --muted2:     #9a9a9a;
+  /* Text â€” boosted to meet WCAG AA contrast on #17171a surfaces */
+  --text:       #f2f0ec;
+  --muted:      #8a8a8f;
+  --muted2:     #b0b0b5;
 
   /* Brand accent */
   --orange:     #ff5c00;
@@ -28,6 +30,14 @@
   --green:      #39d353;
   --blue:       #4a9eff;
   --gold:       #f5c842;
+  --protein:    var(--green);
+  --carbs:      var(--blue);
+  --fats:       var(--gold);
+
+  /* Motion & depth */
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
   /* Shape */
   --radius:     14px;
@@ -38,9 +48,13 @@
 html, body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
   min-height: 100%;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   overflow-x: hidden;
   scroll-behavior: smooth;
 }
@@ -48,10 +62,55 @@ html, body {
 /* Remove iOS blue flash on tap */
 * { -webkit-tap-highlight-color: transparent; }
 
-/* ── Shared animations ── */
+/* Consistent keyboard focus indicators */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* â”€â”€ Shared animations â”€â”€ */
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes floatGlow {
+  0%, 100% { transform: translateX(-50%) scale(1);    opacity: 0.85; }
+  50%      { transform: translateX(-50%) scale(1.09); opacity: 1; }
+}
+
+@keyframes tickPop {
+  0%   { transform: scale(0.82); }
+  55%  { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+
+@keyframes barSweep {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes drawLine {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes pulseRing {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 92, 0, 0.45); }
+  70%  { box-shadow: 0 0 0 8px rgba(255, 92, 0, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 92, 0, 0); }
 }
 
 @keyframes blink {
@@ -63,7 +122,16 @@ html, body {
   to { transform: rotate(360deg); }
 }
 
-/* ── Shared component styles ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* â”€â”€ Shared component styles â”€â”€ */
 
 /* Spinner */
 .spinner-wrap { text-align: center; padding: 28px 0; }
@@ -89,7 +157,7 @@ html, body {
 
 /* Section label with line */
 .section-label {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.72rem; font-weight: 700;
   letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--muted2);
@@ -124,7 +192,7 @@ html, body {
   background: linear-gradient(180deg, var(--orange), transparent);
 }
 .insight-label {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.72rem; font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--orange);
@@ -144,7 +212,7 @@ html, body {
   font-weight: 300;
 }
 
-/* ── Form primitives ── */
+/* â”€â”€ Form primitives â”€â”€ */
 .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
 .field:last-of-type { margin-bottom: 0; }
 
@@ -161,16 +229,18 @@ input, select {
   background: var(--bg2);
   border: 1px solid var(--border2);
   color: var(--text);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem; font-weight: 400;
+  font-variant-numeric: tabular-nums;
   padding: 12px 14px;
+  min-height: 46px;
   border-radius: var(--radius-sm);
   outline: none; width: 100%;
   transition: border-color 0.18s, box-shadow 0.18s;
   -webkit-appearance: none;
 }
 
-/* Hide number spinners — clutters mobile inputs */
+/* Hide number spinners â€” clutters mobile inputs */
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; appearance: textfield; }
@@ -185,31 +255,49 @@ select option { background: #1e1e1e; }
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .row-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
 
-/* ── Buttons ── */
+/* â”€â”€ Buttons â”€â”€ */
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   padding: 13px 22px;
   border-radius: var(--radius-sm); border: none;
-  font-family: 'Syne', sans-serif;
-  font-size: 0.95rem; font-weight: 700;
-  letter-spacing: 0.06em; text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 0.92rem; font-weight: 700;
+  letter-spacing: 0.015em;
   cursor: pointer;
-  transition: all 0.18s ease;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s var(--ease-out), background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease, color 0.2s ease;
   width: 100%; margin-top: 20px;
   touch-action: manipulation;
+  min-height: 46px;
 }
 .pill { touch-action: manipulation; }
-.btn-primary { background: var(--orange); color: #fff; }
-.btn-primary:hover {
-  background: #ff7a22;
-  transform: translateY(-1px);
-  box-shadow: var(--orange-glow);
+.btn-primary {
+  background: linear-gradient(135deg, #ff5c00 0%, #ff7a1a 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 18px rgba(255, 92, 0, 0.22);
 }
-.btn-primary:active  { transform: none; }
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.18) 50%, transparent 75%);
+  transform: translateX(-120%);
+  transition: transform 0.55s var(--ease-out);
+  pointer-events: none;
+}
+.btn-primary:hover::after { transform: translateX(120%); }
+.btn-primary:hover {
+  background: linear-gradient(135deg, #ff6c12 0%, #ff8c2e 100%);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 26px rgba(255, 92, 0, 0.34);
+}
+.btn-primary:active  { transform: scale(0.98); }
 .btn-primary:disabled {
   opacity: 0.35; cursor: not-allowed;
   transform: none; box-shadow: none;
 }
+.btn-primary:disabled::after { display: none; }
 .btn-ghost {
   background: transparent; color: var(--muted2);
   border: 1px solid var(--border);
@@ -218,34 +306,47 @@ select option { background: #1e1e1e; }
 .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
 .btn-sm { padding: 10px 18px; font-size: 0.88rem; margin-top: 12px; }
 
-/* ── Pills ── */
+/* â”€â”€ Pills â”€â”€ */
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill {
   padding: 8px 15px; border-radius: 50px;
   border: 1px solid var(--border2);
   background: var(--bg2); color: var(--muted2);
-  font-size: 0.84rem; font-family: 'DM Sans', sans-serif;
+  font-size: 0.84rem; font-family: var(--font-body);
   cursor: pointer;
   transition: all 0.15s ease; user-select: none;
+  text-align: left;
+  appearance: none;
 }
 .pill:hover  { border-color: var(--muted2); color: var(--text); }
-.pill.active { background: var(--surface2); border-color: var(--muted2); color: var(--text); font-weight: 600; }
+.pill:active { transform: scale(0.98); }
+.pill.active { background: var(--surface2); border-color: var(--orange); color: var(--text); font-weight: 600; }
 
-/* ── Card ── */
+/* â”€â”€ Card â”€â”€ */
 .card {
-  background: var(--surface);
+  background: linear-gradient(180deg, rgba(25, 25, 29, 0.96) 0%, rgba(21, 21, 24, 0.98) 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 28px;
   width: 100%; max-width: 560px;
-  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.45);
-  animation: fadeUp 0.4s ease both;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  animation: fadeUp 0.42s var(--ease-out) both;
+}
+.card:hover {
+  border-color: var(--border2);
 }
 
-/* ── Mobile responsiveness ── */
+/* â”€â”€ Mobile responsiveness â”€â”€ */
+@media (max-width: 640px) {
+  input, select {
+    font-size: 16px; /* prevents iOS Safari auto-zoom on input focus */
+  }
+}
+
 @media (max-width: 480px) {
   .card {
-    padding: 20px 16px;
+    padding: 18px 15px;
     border-radius: 12px;
   }
 
@@ -255,13 +356,13 @@ select option { background: #1e1e1e; }
 
   /* Bigger tap targets for pills on mobile */
   .pill {
-    padding: 11px 16px;
-    font-size: 0.88rem;
+    padding: 10px 15px;
+    font-size: 0.86rem;
     min-height: 44px;
-    display: flex; align-items: center;
+    display: inline-flex; align-items: center;
   }
 
-  .btn { font-size: 0.9rem; padding: 15px 18px; min-height: 52px; }
+  .btn { font-size: 0.9rem; padding: 14px 18px; min-height: 48px; }
 
   .section-label { font-size: 0.65rem; }
 

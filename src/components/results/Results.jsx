@@ -47,7 +47,18 @@ function CountUp({ value }) {
   return <>{match[1] || ""}{animated.toLocaleString()}</>;
 }
 
-export default function Results({ form, results, onRestart, onApplyRecalibration, onBackToDashboard, initialTab }) {
+export default function Results({
+  form,
+  results,
+  userId,
+  isGuest,
+  isDemo,
+  onSaveAccount,
+  onRestart,
+  onApplyRecalibration,
+  onBackToDashboard,
+  initialTab,
+}) {
   const [tab, setTab] = useState(initialTab || "Overview");
   const { tdee, targetCals, proteinG, carbG, fatG } = results;
 
@@ -154,7 +165,7 @@ export default function Results({ form, results, onRestart, onApplyRecalibration
       {/* ── Training ── */}
       {tab === "Training" && (
         <div className={styles.tabPanel}>
-          <TrainingPlan form={form} results={results} />
+          <TrainingPlan form={form} results={results} userId={userId} />
         </div>
       )}
 
@@ -163,18 +174,23 @@ export default function Results({ form, results, onRestart, onApplyRecalibration
         <div className={styles.tabPanel}>
           <ShareCard form={form} results={results} />
           <hr className="divider" />
-          <CheckIn form={form} results={results} onApplyRecalibration={onApplyRecalibration} />
+          <CheckIn form={form} results={results} userId={userId} onApplyRecalibration={onApplyRecalibration} />
         </div>
       )}
 
       <div className={styles.footer}>
+        {(isGuest || isDemo) && onSaveAccount && (
+          <button type="button" className="btn btn-primary" onClick={onSaveAccount}>
+            {isDemo ? "Create My Own Free Plan →" : "Save Plan & Track Progress →"}
+          </button>
+        )}
         {onBackToDashboard && (
-          <button className="btn btn-ghost" onClick={onBackToDashboard}>
+          <button type="button" className="btn btn-ghost" onClick={onBackToDashboard}>
             ← Dashboard
           </button>
         )}
-        <button className="btn btn-ghost" onClick={onRestart}>
-          Start over
+        <button type="button" className="btn btn-ghost" onClick={onRestart}>
+          Reset Plan
         </button>
       </div>
     </div>

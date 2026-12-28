@@ -1,20 +1,7 @@
 import { useState, useEffect } from "react";
 import { toKg } from "../../utils/calculations";
-import { CHECKIN_STORAGE_KEY as STORAGE_KEY } from "../../constants";
+import { loadCheckins, saveCheckin } from "../../utils/checkins";
 import styles from "./CheckIn.module.css";
-
-function loadHistory() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
-  catch { return []; }
-}
-
-function saveEntry(entry) {
-  try {
-    const hist = loadHistory();
-    hist.unshift(entry); // newest first
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(hist.slice(0, 12))); // keep last 12
-  } catch { /* storage unavailable */ }
-}
 
 /**
  * Returns the full working so the user can see exactly how
@@ -54,7 +41,7 @@ function fmtKcal(n) {
   return n >= 0 ? `+${Math.abs(n)}` : `−${Math.abs(n)}`;
 }
 
-export default function CheckIn({ form, results, onApplyRecalibration }) {
+export default function CheckIn({ form, results, userId, onApplyRecalibration }) {
   const [open,      setOpen]      = useState(false);
   const [newWeight, setNewWeight] = useState("");
   const [calc,      setCalc]      = useState(null);
@@ -62,7 +49,12 @@ export default function CheckIn({ form, results, onApplyRecalibration }) {
   const [error,     setError]     = useState("");
   const [history,   setHistory]   = useState([]);
 
-  useEffect(() => { setHistory(loadHistory()); }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    loadCheckins(userId).then((h) => { if (!cancelled) setHistory(h); });
+    return () => { cancelled = true; };
+  }, [open, userId]);
 
   const unit        = form.weightUnit;
   const startWeight = parseFloat(form.weightVal);
@@ -85,11 +77,10 @@ export default function CheckIn({ form, results, onApplyRecalibration }) {
     setCalc(recalibrate(form, results, newWeight));
   };
 
-  const handleApply = () => {
+  const handleApply = async () => {
     if (!calc) return;
     onApplyRecalibration(calc.realTDEE, calc.adjustedTarget);
     const entry = {
-      id:             Date.now(),
       date:           new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
       weightVal:      parseFloat(newWeight),
       unit,
@@ -98,8 +89,8 @@ export default function CheckIn({ form, results, onApplyRecalibration }) {
       adjustedTarget: calc.adjustedTarget,
       tdeeDiff:       calc.tdeeDiff,
     };
-    saveEntry(entry);
-    setHistory(loadHistory());
+    await saveCheckin(userId, entry);
+    setHistory(await loadCheckins(userId));
     setApplied(true);
   };
 

@@ -1,28 +1,67 @@
-import { DAYS, PLAN_STORAGE_KEY } from "../constants";
+import { DAYS } from "../constants";
+import { supabase } from "../lib/supabaseClient";
+import { DEMO_USER_ID, GUEST_USER_ID } from "./demoData";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const localKey = (userId) => `apexlifts_plan_${userId || GUEST_USER_ID}`;
+
+function isLocalUser(userId) {
+  return !userId || userId === DEMO_USER_ID || userId === GUEST_USER_ID || !supabase;
+}
 
 export function getTodayLabel(date = new Date()) {
   return WEEKDAY_LABELS[date.getDay()];
 }
 
-// A saved plan only counts if it was built for the goal currently in play —
-// otherwise a stale "Build muscle" split could show up under a "Lose fat" profile.
-export function loadPlan(goal) {
-  try {
-    const raw = JSON.parse(localStorage.getItem(PLAN_STORAGE_KEY));
-    if (raw && raw.goal === goal && Array.isArray(raw.sessions)) return raw;
-  } catch { /* storage unavailable */ }
-  return null;
+export async function loadPlan(userId, goal) {
+  if (isLocalUser(userId)) {
+    try {
+      const raw = localStorage.getItem(localKey(userId));
+      const data = raw ? JSON.parse(raw) : null;
+      if (!data || data.goal !== goal) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+  const { data, error } = await supabase
+    .from("training_plans")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) { console.error("loadPlan:", error.message); return null; }
+  if (!data || data.goal !== goal) return null;
+  return {
+    goal: data.goal,
+    selectedDays: data.selected_days,
+    sessions: data.sessions,
+    builtAt: new Date(data.built_at).getTime(),
+  };
 }
 
-// Returns { day, session } for today, or null if today isn't a training day (or no plan exists).
+export async function savePlan(userId, { goal, selectedDays, sessions }) {
+  const payload = { goal, selectedDays, sessions, builtAt: Date.now() };
+  if (isLocalUser(userId)) {
+    try {
+      localStorage.setItem(localKey(userId), JSON.stringify(payload));
+    } catch { /* storage unavailable */ }
+    return;
+  }
+  const { error } = await supabase.from("training_plans").upsert({
+    user_id: userId,
+    goal,
+    selected_days: selectedDays,
+    sessions,
+    built_at: new Date(payload.builtAt).toISOString(),
+  });
+  if (error) console.error("savePlan:", error.message);
+}
+
 export function getTodaysSession(plan, todayLabel = getTodayLabel()) {
   if (!plan?.selectedDays?.includes(todayLabel)) return null;
   return plan.sessions.find((s) => s.day === todayLabel) || null;
 }
 
-// Walks forward from today to find the next scheduled training day.
 export function findNextSession(plan, todayLabel = getTodayLabel()) {
   if (!plan?.sessions?.length) return null;
   const todayIdx = DAYS.indexOf(todayLabel);
@@ -37,6 +76,6 @@ export function findNextSession(plan, todayLabel = getTodayLabel()) {
 // "Bench Press 4×8" -> { name: "Bench Press", sets: 4, reps: 8 }
 export function parseExercise(str) {
   const match = str.match(/^(.+?)\s+(\d+)×(\d+)$/);
-  if (!match) return { name: str, sets: 3, reps: 10 }; // fallback if a template entry ever breaks the pattern
+  if (!match) return { name: str, sets: 3, reps: 10 };
   return { name: match[1], sets: Number(match[2]), reps: Number(match[3]) };
 }

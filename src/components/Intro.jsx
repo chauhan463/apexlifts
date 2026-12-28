@@ -1,16 +1,16 @@
 import styles from "./Intro.module.css";
 
 const FEATURES = [
-  ["📊", "Calories & macros calculated for your exact body"],
-  ["🔄", "7-day check-in that recalibrates your real TDEE"],
-  ["🏋️", "Custom weekly training split"],
-  ["🍽️", "Diet gap analysis vs your real targets"],
+  ["📊", "Precision calories & macros", "Mifflin-St Jeor or Katch-McArdle split by job, training & steps"],
+  ["📈", "Adaptive progressive overload", "Double progression & auto-deload recommendations (coming next)"],
+  ["🏋️", "Research-backed weekly splits", "Higher-frequency splits chosen for your exact schedule"],
+  ["🍽️", "Zero-cost on-device AI ready", "Works instantly in your browser — no sign-up wall to start"],
 ];
 
-export default function Intro({ onStart, savedSession, stepNames, onContinue, onStartFresh }) {
+export default function Intro({ onStart, onTryDemo, savedSession, stepNames, onContinue, onStartFresh }) {
   return (
     <div className={styles.wrap}>
-      <div className={styles.eyebrow}>Apex.Lifts · Free Fitness Tool</div>
+      <div className={styles.eyebrow}>Apex.Lifts · AI-Ready Fitness OS</div>
 
       <h1 className={styles.h1}>
         <span className={styles.line1}>Stop guessing.</span>
@@ -20,17 +20,19 @@ export default function Intro({ onStart, savedSession, stepNames, onContinue, on
       <p className={styles.sub}>Science-backed. Personally yours.</p>
 
       <p className={styles.body}>
-        Generic plans don't work because{" "}
-        <strong>you're not generic.</strong> Get your exact maintenance
-        calories, personalised macros, and a training split built around
-        your goal — in under 2 minutes.
+        Generic plans fail because <strong>you&apos;re not generic.</strong> Get your exact
+        maintenance calories, personalised macros, weekly split, and shareable blueprint
+        card — <strong>before</strong> creating an account.
       </p>
 
       <div className={styles.feats}>
-        {FEATURES.map(([icon, text]) => (
-          <div className={styles.feat} key={text}>
-            <span className={styles.featIcon}>{icon}</span>
-            <span>{text}</span>
+        {FEATURES.map(([icon, title, desc]) => (
+          <div className={styles.feat} key={title}>
+            <span className={styles.featIcon} aria-hidden="true">{icon}</span>
+            <div className={styles.featText}>
+              <strong>{title}</strong>
+              <span>{desc}</span>
+            </div>
           </div>
         ))}
       </div>
@@ -44,21 +46,24 @@ export default function Intro({ onStart, savedSession, stepNames, onContinue, on
             </span>
           </div>
           <div className={styles.sessionBtns}>
-            <button className={`btn btn-primary ${styles.cta}`} onClick={onContinue}>
+            <button type="button" className={`btn btn-primary ${styles.cta}`} onClick={onContinue}>
               Continue →
             </button>
-            <button className={`btn btn-ghost ${styles.ctaSecondary}`} onClick={onStartFresh}>
+            <button type="button" className={`btn btn-ghost ${styles.ctaSecondary}`} onClick={onStartFresh}>
               Start fresh
             </button>
           </div>
         </div>
       ) : (
         <div className={styles.ctaGroup}>
-          <button className={`btn btn-primary ${styles.cta}`} onClick={onStart}>
-            Get my numbers — free →
+          <button type="button" className={`btn btn-primary ${styles.cta}`} onClick={onStart}>
+            Calculate My Plan — Free →
+          </button>
+          <button type="button" className={`btn btn-ghost ${styles.demoBtn}`} onClick={onTryDemo}>
+            ⚡ Try Live Demo (6 Weeks of Data)
           </button>
           <p className={styles.trust}>
-            No account · No email · Your data never leaves this device
+            No sign-up required to calculate · Sign in only to save &amp; sync
           </p>
         </div>
       )}

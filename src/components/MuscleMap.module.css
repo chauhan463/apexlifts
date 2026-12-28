@@ -1,0 +1,108 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.figCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fig {
+  display: block;
+  width: 100%;
+  height: auto;
+  isolation: isolate; /* keeps the highlight blending inside the picture */
+  border-radius: var(--radius-sm);
+}
+
+.figLabel {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ── Trained muscles ── */
+.skin,
+.cloth {
+  filter: blur(3px);
+  animation: light 0.45s ease both;
+}
+/* Multiply keeps the muscle shading on the pale skin; screen makes dark fabric glow. */
+.skin  { mix-blend-mode: multiply; fill: #ff6a14; }
+.cloth { mix-blend-mode: screen; fill: #b84200; } /* darker, so both read as the same strength */
+
+@keyframes light { from { opacity: 0; } }
+
+.on1 { opacity: 0.45; }
+.on2 { opacity: 0.72; }
+.on3 { opacity: 1; }
+
+/* Dot colours match how each strength looks on the figure */
+/* ── Legend ── */
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--muted2);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot.t1 { background: #dba283; }
+.dot.t2 { background: #e27c44; }
+.dot.t3 { background: var(--orange); }
+
+/* ── Hit-muscle chips ── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chip {
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+  border: 1px solid transparent;
+}
+
+.chip.t1 { background: rgba(255, 92, 0, 0.12); border-color: rgba(255, 92, 0, 0.3); color: var(--text); }
+.chip.t2 { background: rgba(255, 92, 0, 0.22); border-color: rgba(255, 92, 0, 0.5); color: var(--text); }
+.chip.t3 { background: var(--orange-dim); border-color: var(--orange); color: var(--orange); }
+
+@media (prefers-reduced-motion: reduce) {
+  .skin, .cloth { animation: none; }
+}
+
+@media (max-width: 400px) {
+  .figures { gap: 8px; }
+}

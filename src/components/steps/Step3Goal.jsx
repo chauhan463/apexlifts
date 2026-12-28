@@ -73,8 +73,10 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
         {/* Goal selection */}
         <div className={styles.goalList}>
           {GOALS.map((g) => (
-            <div
+            <button
+              type="button"
               key={g.label}
+              aria-pressed={form.goal === g.label}
               className={`${styles.goalCard}${form.goal === g.label ? ` ${styles.goalActive}` : ""}`}
               onClick={() => {
                 onChange("goal", g.label);
@@ -82,13 +84,13 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
                 onChange("weightLost", "");
               }}
             >
-              <span className={styles.goalIcon}>{g.icon}</span>
-              <div>
+              <span className={styles.goalIcon} aria-hidden="true">{g.icon}</span>
+              <div className={styles.goalText}>
                 <div className={styles.goalName}>{g.label}</div>
                 <div className={styles.goalDesc}>{g.desc}</div>
               </div>
-              <div className={styles.goalRadio} />
-            </div>
+              <div className={styles.goalRadio} aria-hidden="true" />
+            </button>
           ))}
         </div>
 
@@ -103,13 +105,15 @@ export default function StepGoal({ form, onChange, onNext, onBack }) {
             </p>
             <div className="pills">
               {durations.map((d) => (
-                <div
+                <button
+                  type="button"
                   key={d.label}
+                  aria-pressed={form.cutDuration === d.weeks}
                   className={`pill${form.cutDuration === d.weeks ? " active" : ""}`}
                   onClick={() => onChange("cutDuration", d.weeks)}
                 >
                   {d.label}
-                </div>
+                </button>
               ))}
             </div>
 

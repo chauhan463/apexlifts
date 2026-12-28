@@ -2,57 +2,177 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 32px;
-  height: 58px;
+  gap: 16px;
+  padding: 0 28px;
+  height: 60px;
   border-bottom: 1px solid var(--border);
-  background: rgba(13, 13, 15, 0.85);
-  backdrop-filter: blur(16px);
+  background: rgba(13, 13, 15, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 28px rgba(0, 0, 0, 0.28);
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
-@media (max-width: 480px) {
-  .header { padding: 0 16px; height: 52px; }
-  .logo { font-size: 1.2rem; }
-  .badge { font-size: 0.58rem; padding: 3px 8px; }
-}
-
-@media (max-width: 360px) {
-  .badge { display: none; }
-}
-
 .logo {
-  font-family: 'Syne', sans-serif;
-  font-weight: 900;
-  font-size: 1.45rem;
-  letter-spacing: 0.05em;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.32rem;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .apex  { color: var(--text); }
-.dot   { color: var(--orange); font-size: 1.7rem; line-height: 0; padding: 0 3px; }
+.dot   {
+  color: var(--orange);
+  font-size: 1.65rem;
+  line-height: 0;
+  padding: 0 3px;
+  text-shadow: 0 0 14px rgba(255, 92, 0, 0.55);
+}
 .lifts { color: var(--orange); }
 
-.badge {
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.07em;
-  color: var(--muted2);
-  border: 1px solid var(--border2);
-  padding: 3px 10px;
-  border-radius: 20px;
+.desktopNav {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.badgeDot {
-  width: 5px;
-  height: 5px;
+.navLink {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--muted2);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.navLink:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+.navActive {
+  color: var(--orange);
+  background: var(--orange-dim);
+  border-color: rgba(255, 92, 0, 0.25);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.demoBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--gold);
+  background: rgba(245, 200, 66, 0.1);
+  border: 1px solid rgba(245, 200, 66, 0.3);
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.demoBadge:hover { background: rgba(245, 200, 66, 0.18); }
+
+.demoDot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--gold);
   animation: blink 2s ease-in-out infinite;
+}
+
+.authBtn {
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--muted2);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 6px 13px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  touch-action: manipulation;
+}
+.authBtn:hover { border-color: var(--orange); color: var(--orange); }
+
+/* â”€â”€ Mobile bottom tab bar â”€â”€ */
+.mobileNav {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .header { padding: 0 16px; height: 54px; }
+  .logo { font-size: 1.18rem; }
+  .desktopNav { display: none; }
+  .demoBadge { font-size: 0.66rem; padding: 5px 9px; }
+  .authBtn { font-size: 0.7rem; padding: 5px 10px; }
+
+  .mobileNav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 110;
+    background: rgba(13, 13, 15, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    justify-content: space-around;
+  }
+
+  .mobileTab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 6px 4px;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: color 0.15s, background 0.15s;
+  }
+
+  .mobileIcon {
+    font-size: 1.05rem;
+    line-height: 1.1;
+    transition: transform 0.22s var(--ease-spring);
+  }
+
+  .mobileTabActive {
+    color: var(--orange);
+    background: var(--orange-dim);
+  }
+  .mobileTabActive .mobileIcon {
+    transform: translateY(-2px) scale(1.08);
+  }
 }

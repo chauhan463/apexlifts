@@ -6,7 +6,7 @@
 }
 
 .eyebrow {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -16,7 +16,7 @@
 }
 
 .title {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 900;
   font-size: clamp(1.9rem, 4.5vw, 2.7rem);
   line-height: 1.05;
@@ -46,16 +46,30 @@
   border: 1px solid var(--border2);
   background: var(--bg2);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.18s var(--ease-out), border-color 0.18s ease, background 0.18s ease, box-shadow 0.2s ease;
   user-select: none;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  animation: fadeUp 0.36s var(--ease-out) both;
+}
+.goalCard:nth-child(1) { animation-delay: 0.04s; }
+.goalCard:nth-child(2) { animation-delay: 0.08s; }
+.goalCard:nth-child(3) { animation-delay: 0.12s; }
+.goalCard:nth-child(4) { animation-delay: 0.16s; }
+.goalCard:nth-child(5) { animation-delay: 0.20s; }
+
+.goalText {
+  text-align: left;
 }
 
 .goalCard:hover {
-  border-color: var(--border2);
+  border-color: rgba(255, 92, 0, 0.35);
   background: var(--surface2);
+  transform: translateX(3px);
 }
 
-/* Selected state — clearly distinct from hover */
+/* Selected state â€” clearly distinct from hover */
 .goalActive {
   border-color: var(--orange) !important;
   background: var(--orange-dim) !important;
@@ -72,7 +86,7 @@
   color: var(--orange);
 }
 
-/* Hover on an already-selected card — keep it selected-looking */
+/* Hover on an already-selected card â€” keep it selected-looking */
 .goalActive:hover {
   border-color: var(--orange) !important;
   background: var(--orange-dim) !important;
@@ -105,9 +119,11 @@
 .goalActive .goalRadio {
   border-color: var(--orange);
   background: var(--orange);
+  box-shadow: 0 0 0 3px rgba(255, 92, 0, 0.22);
+  animation: tickPop 0.26s var(--ease-spring);
 }
 
-/* ── Activity breakdown preview ── */
+/* â”€â”€ Activity breakdown preview â”€â”€ */
 .tdeePreview {
   margin-top: 22px;
   background: var(--bg2);
@@ -118,7 +134,7 @@
 }
 
 .tdeeLabel {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -143,18 +159,18 @@
 
 .tdeeRow span:last-child {
   color: var(--orange);
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
 }
 
-/* ── Field error ── */
+/* â”€â”€ Field error â”€â”€ */
 .fieldErr {
   font-size: 0.72rem;
   color: var(--orange);
   margin-top: 4px;
 }
 
-/* ── Progressive deficit section ── */
+/* â”€â”€ Progressive deficit section â”€â”€ */
 .deficitSection {
   margin-top: 20px;
   padding-top: 18px;
@@ -163,7 +179,7 @@
 }
 
 .deficitLabel {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -178,7 +194,7 @@
   line-height: 1.5;
 }
 
-/* ── Step hint inside pills (NEAT guide for steps) ── */
+/* â”€â”€ Step hint inside pills (NEAT guide for steps) â”€â”€ */
 .pillHint {
   display: block;
   font-size: 0.65rem;
@@ -189,14 +205,14 @@
   text-transform: none;
 }
 
-/* ── Mobile step headers ── */
+/* â”€â”€ Mobile step headers â”€â”€ */
 @media (max-width: 480px) {
   .title { font-size: clamp(1.6rem, 6vw, 2.2rem); }
   .sub   { font-size: 0.85rem; }
   .header { margin-bottom: 20px; }
 }
 
-/* ── Optional fields toggle ── */
+/* â”€â”€ Optional fields toggle â”€â”€ */
 .optionalToggle {
   display: flex;
   align-items: center;
@@ -207,7 +223,8 @@
   border-radius: var(--radius-xs);
   cursor: pointer;
   margin-top: 16px;
-  font-family: 'DM Sans', sans-serif;
+  width: 100%;
+  font-family: var(--font-body);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -235,7 +252,7 @@
   animation: fadeUp 0.2s ease both;
 }
 
-/* ── Button spinner (loading state) ── */
+/* â”€â”€ Button spinner (loading state) â”€â”€ */
 .btnSpinner {
   width: 14px; height: 14px;
   border-radius: 50%;
@@ -247,7 +264,7 @@
 
 @keyframes btnSpin { to { transform: rotate(360deg); } }
 
-/* ── Live calorie preview ── */
+/* â”€â”€ Live calorie preview â”€â”€ */
 .preview {
   background: var(--orange-dim);
   border: 1px solid rgba(255, 92, 0, 0.2);

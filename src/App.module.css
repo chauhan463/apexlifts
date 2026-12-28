@@ -6,7 +6,7 @@
   overflow-x: hidden;
 }
 
-/* Subtle grid texture background */
+/* Subtle masked grid texture background */
 .app::before {
   content: '';
   position: fixed;
@@ -14,9 +14,26 @@
   pointer-events: none;
   z-index: 0;
   background-image:
-    linear-gradient(rgba(255, 92, 0, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 92, 0, 0.02) 1px, transparent 1px);
+    linear-gradient(rgba(255, 92, 0, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 92, 0, 0.032) 1px, transparent 1px);
   background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 65% at 50% 12%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 12%, #000 35%, transparent 100%);
+}
+
+/* Soft ambient atmospheric glow */
+.app::after {
+  content: '';
+  position: fixed;
+  top: -180px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(900px, 120vw);
+  height: 460px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse closest-side, rgba(255, 92, 0, 0.09), transparent 72%);
+  filter: blur(18px);
 }
 
 .main {
@@ -33,4 +50,11 @@
   .main {
     padding: 24px 12px max(80px, calc(60px + env(safe-area-inset-bottom)));
   }
+}
+
+.loadingNote {
+  color: var(--muted2);
+  font-size: 0.9rem;
+  margin-top: 80px;
+  animation: fadeUp 0.3s ease both;
 }

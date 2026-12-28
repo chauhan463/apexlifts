@@ -11,12 +11,11 @@
 }
 
 .heading {
-  font-family: 'Syne', sans-serif;
-  font-weight: 900;
-  font-size: clamp(2rem, 5vw, 3rem);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
   letter-spacing: -0.03em;
-  line-height: 1.05;
-  text-transform: uppercase;
+  line-height: 1.08;
 }
 
 .heading span { color: var(--orange); }
@@ -51,18 +50,22 @@
 }
 
 .statTile {
-  background: var(--surface);
+  background: linear-gradient(180deg, rgba(25, 25, 29, 0.96) 0%, rgba(20, 20, 24, 0.98) 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px 14px;
   text-align: center;
-  animation: fadeUp 0.4s ease both;
+  animation: fadeUp 0.42s var(--ease-out) both;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.18s;
+  transition: transform 0.2s var(--ease-out), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.statTile:hover { border-color: var(--border2); }
+.statTile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 92, 0, 0.35);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
 
 .statTile::before {
   content: '';
@@ -81,12 +84,13 @@
 .statTile:nth-child(4) { animation-delay: .20s; }
 
 .statNum {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 800;
-  font-size: 2rem;
+  font-size: 1.95rem;
+  font-variant-numeric: tabular-nums;
   color: var(--orange);
-  line-height: 1;
-  letter-spacing: -0.01em;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 
 .statUnit  { font-size: 0.63rem; color: var(--muted);  margin-top: 2px; }
@@ -105,7 +109,9 @@
 }
 
 .macroBarSeg {
-  transition: flex-basis 0.5s ease;
+  transform-origin: left center;
+  animation: barSweep 0.65s var(--ease-out) 0.18s both;
+  transition: flex-basis 0.5s var(--ease-out);
 }
 .macroBarSeg.p { background: var(--green); }
 .macroBarSeg.c { background: var(--blue); }
@@ -120,14 +126,19 @@
 }
 
 .macroTile {
-  background: var(--surface);
+  background: linear-gradient(180deg, rgba(25, 25, 29, 0.96) 0%, rgba(20, 20, 24, 0.98) 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px 14px;
   position: relative;
   overflow: hidden;
-  animation: fadeUp 0.4s ease both;
+  animation: fadeUp 0.42s var(--ease-out) both;
+  transition: transform 0.2s var(--ease-out), border-color 0.2s ease;
 }
+.macroTile:nth-child(1) { animation-delay: 0.12s; }
+.macroTile:nth-child(2) { animation-delay: 0.18s; }
+.macroTile:nth-child(3) { animation-delay: 0.24s; }
+.macroTile:hover { transform: translateY(-2px); border-color: var(--border2); }
 
 .macroTile::after {
   content: '';
@@ -139,10 +150,12 @@
 .f::after { background: var(--gold);  }
 
 .macroG {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.8rem;
-  line-height: 1;
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
 }
 
 .p .macroG { color: var(--green); }
@@ -152,7 +165,7 @@
 .macroNm { font-size: 0.72rem; color: var(--muted2); margin-top: 5px; }
 .macroKc { font-size: 0.66rem; color: var(--muted);  margin-top: 2px; }
 
-/* ── Tabs ── */
+/* â”€â”€ Tabs â”€â”€ */
 .tabs {
   display: flex;
   gap: 4px;
@@ -173,7 +186,7 @@
   border-radius: var(--radius-xs);
   padding: 10px 16px;
   font-size: 0.8rem;
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -206,7 +219,7 @@
   border-top: 1px solid var(--border);
 }
 
-/* ── Mobile ── */
+/* â”€â”€ Mobile â”€â”€ */
 @media (max-width: 480px) {
   .wrap { padding: 0 2px; }
 

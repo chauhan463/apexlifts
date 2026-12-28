@@ -10,7 +10,7 @@
 .head { margin-bottom: 2px; }
 
 .eyebrow {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -20,7 +20,7 @@
 }
 
 .title {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 900;
   font-size: clamp(1.5rem, 4vw, 1.9rem);
   letter-spacing: -0.02em;
@@ -31,7 +31,20 @@
   font-size: 0.9rem;
 }
 
-/* ── Per-exercise card ── */
+.progress {
+  margin-top: 6px;
+  font-size: 0.86rem;
+  color: var(--muted2);
+}
+
+.mapHint {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted2);
+}
+
+/* â”€â”€ Per-exercise card â”€â”€ */
 .exHead {
   display: flex;
   align-items: baseline;
@@ -41,18 +54,36 @@
 }
 
 .exName {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 1.02rem;
   color: var(--text);
+}
+
+.exHeadRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .exTarget {
   font-size: 0.72rem;
   color: var(--muted);
   white-space: nowrap;
-  flex-shrink: 0;
 }
+
+.removeExBtn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+  transition: color 0.15s;
+}
+.removeExBtn:hover { color: var(--orange); }
 
 .lastTime {
   font-size: 0.78rem;
@@ -60,7 +91,7 @@
   margin-bottom: 14px;
 }
 
-/* ── Set / Reps / Weight columns ── */
+/* â”€â”€ Set / Reps / Weight columns â”€â”€ */
 .setGrid {
   display: flex;
   flex-direction: column;
@@ -70,7 +101,7 @@
 .setHeadRow,
 .setRow {
   display: grid;
-  grid-template-columns: 32px 1fr 1fr;
+  grid-template-columns: 32px 1fr 1fr 44px;
   gap: 8px;
   align-items: center;
 }
@@ -85,7 +116,7 @@
 }
 
 .setNum {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.86rem;
   color: var(--muted2);
@@ -93,10 +124,50 @@
 }
 
 .setRow input {
-  padding: 9px 10px;
-  font-size: 0.92rem;
+  padding: 10px 8px;
+  font-size: 1rem; /* 16px prevents iOS zoom while logging in the gym */
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
+
+/* â”€â”€ Tick a set off â”€â”€ */
+.tick {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  background: var(--bg2);
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-spring), background 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.2s;
+  touch-action: manipulation;
+}
+.tick:hover:not(:disabled) { border-color: var(--orange); color: var(--orange); transform: scale(1.04); }
+.tick:active:not(:disabled) { transform: scale(0.92); }
+.tick:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.tick:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.setRow {
+  transition: background 0.2s ease, border-radius 0.2s ease;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+}
+.setDone {
+  background: rgba(255, 92, 0, 0.06);
+}
+.setDone .tick,
+.setDone .tick:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff5c00, #ff7a1a);
+  border-color: var(--orange);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(255, 92, 0, 0.35);
+  animation: tickPop 0.28s var(--ease-spring);
+}
+.setDone .setNum { color: var(--orange); }
+.setDone input { border-color: rgba(255, 92, 0, 0.45); background: rgba(255, 92, 0, 0.04); }
 
 .setActions {
   display: flex;
@@ -117,7 +188,43 @@
 }
 .setBtn:hover { color: var(--orange); }
 
+/* â”€â”€ Quick add exercise â”€â”€ */
+.addExCard {
+  border: 1px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+}
+
+.addExToggle {
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  color: var(--muted2);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.15s;
+  touch-action: manipulation;
+}
+.addExToggle:hover { color: var(--orange); }
+
+.addExForm {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.addExForm input {
+  flex: 1;
+  min-width: 140px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+}
+.addExForm .btn { width: auto; margin-top: 0; }
+
 @media (max-width: 400px) {
-  .setHeadRow, .setRow { grid-template-columns: 26px 1fr 1fr; gap: 6px; }
-  .setRow input { padding: 8px 6px; font-size: 0.88rem; }
+  .setHeadRow, .setRow { grid-template-columns: 24px 1fr 1fr 44px; gap: 6px; }
+  .setRow input { padding: 9px 4px; font-size: 1rem; }
 }

@@ -59,6 +59,17 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
   const handleFtChange  = (newFt)  => onChange("heightVal", `${newFt}'${inch}`);
   const handleInChange  = (newIn)  => onChange("heightVal", `${ft}'${newIn}`);
 
+  // Auto-convert entered weight when switching between kg and lbs
+  const handleWeightUnitChange = (nextUnit) => {
+    if (nextUnit === form.weightUnit) return;
+    const num = parseFloat(form.weightVal);
+    if (!isNaN(num) && num > 0) {
+      const converted = nextUnit === "lbs" ? num * 2.20462 : num * 0.453592;
+      onChange("weightVal", String(Math.round(converted * 10) / 10));
+    }
+    onChange("weightUnit", nextUnit);
+  };
+
   // Live rough maintenance estimate — shown when all body fields are valid
   const roughMaintenance = (() => {
     if (!canProceed) return null;
@@ -162,7 +173,7 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
           </div>
           <div className="field">
             <label>Unit</label>
-            <select value={form.weightUnit} onChange={(e) => onChange("weightUnit", e.target.value)}>
+            <select value={form.weightUnit} onChange={(e) => handleWeightUnitChange(e.target.value)}>
               <option value="kg">kg</option>
               <option value="lbs">lbs</option>
             </select>
@@ -170,13 +181,15 @@ export default function StepBody({ form, onChange, onNext, onBack }) {
         </div>
 
         {/* Optional fields toggle */}
-        <div
+        <button
+          type="button"
           className={styles.optionalToggle}
+          aria-expanded={showOptional}
           onClick={() => setShowOptional((s) => !s)}
         >
           <span>{showOptional ? "▲" : "+"} Optional details</span>
           <span className={styles.optionalHint}>name · body fat %</span>
-        </div>
+        </button>
 
         {showOptional && (
           <div className={styles.optionalFields}>

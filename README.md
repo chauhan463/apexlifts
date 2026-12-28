@@ -21,7 +21,7 @@ Finish the wizard once and every time you reopen the app you land on a dashboard
 Pick your available days and get a weekly split chosen to hit each muscle group ≥2×/week wherever the day count allows (Upper/Lower, Full Body, Push/Pull/Legs — frequency drives hypertrophy more than volume alone, per Schoenfeld et al. 2016), not a generic body-part split.
 
 **5. Workout logging**
-Log actual sets, reps, and weight for today's session. Auto-saves as you go, shows what you lifted last time per exercise, and pre-fills weight from your last session so progressive overload doesn't mean retyping everything.
+Log actual sets, reps, and weight for today's session. Tick each set off as you finish it: only ticked sets are saved and light up the muscle map. Auto-saves as you go, shows what you lifted last time per exercise, and pre-fills weight from your last session so progressive overload doesn't mean retyping everything.
 
 **6. Macro food guide**
 Translates your gram targets into real food amounts. Supports vegetarian and non-vegetarian modes.

@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { DAYS, PLAN_STORAGE_KEY } from "../../constants";
-import { loadPlan } from "../../utils/trainingPlan";
+import { useState, useEffect } from "react";
+import { DAYS } from "../../constants";
+import { loadPlan, savePlan } from "../../utils/trainingPlan";
 import styles from "./TrainingPlan.module.css";
 
 // Static training templates by goal
@@ -65,27 +65,44 @@ const buildPlan = (selectedDays, goal) => {
   }));
 };
 
-export default function TrainingPlan({ form, results }) {
-  const [selectedDays, setSelectedDays] = useState(() => loadPlan(form.goal)?.selectedDays || []);
-  const [plan, setPlan]                 = useState(() => loadPlan(form.goal)?.sessions || null);
+export default function TrainingPlan({ form, results, userId }) {
+  const [loading, setLoading]           = useState(true);
+  const [selectedDays, setSelectedDays] = useState([]);
+  const [plan, setPlan]                 = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPlan(userId, form.goal).then((p) => {
+      if (cancelled) return;
+      setSelectedDays(p?.selectedDays || []);
+      setPlan(p?.sessions || null);
+      setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [userId, form.goal]);
 
   const toggleDay = (d) =>
     setSelectedDays((ds) =>
       ds.includes(d) ? ds.filter((x) => x !== d) : [...ds, d]
     );
 
-  const generate = () => {
+  const generate = async () => {
     if (!selectedDays.length) return;
     // Sort days in Mon→Sun order
     const ordered = DAYS.filter(d => selectedDays.includes(d));
     const sessions = buildPlan(ordered, form.goal);
     setPlan(sessions);
-    try {
-      localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify({
-        goal: form.goal, selectedDays: ordered, sessions, builtAt: Date.now(),
-      }));
-    } catch { /* storage unavailable */ }
+    await savePlan(userId, { goal: form.goal, selectedDays: ordered, sessions });
   };
+
+  if (loading) {
+    return (
+      <div>
+        <div className="section-label">Training split</div>
+        <p className={styles.desc}>Loading your split…</p>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -96,16 +113,18 @@ export default function TrainingPlan({ form, results }) {
 
       <div className={styles.dayGrid}>
         {DAYS.map((d) => (
-          <div
+          <button
+            type="button"
             key={d}
+            aria-pressed={selectedDays.includes(d)}
             className={`${styles.dayBtn}${selectedDays.includes(d) ? ` ${styles.dayOn}` : ""}`}
             onClick={() => toggleDay(d)}
           >
             {d}
-            <span className={styles.dayCheck}>
+            <span className={styles.dayCheck} aria-hidden="true">
               {selectedDays.includes(d) ? "✓" : "+"}
             </span>
-          </div>
+          </button>
         ))}
       </div>
 

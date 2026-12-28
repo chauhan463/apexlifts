@@ -4,7 +4,7 @@
   overflow: hidden;
 }
 
-/* ── Toggle ── */
+/* â”€â”€ Toggle â”€â”€ */
 .toggle {
   width: 100%;
   display: flex;
@@ -23,7 +23,7 @@
 .toggleLeft { display: flex; flex-direction: column; gap: 3px; }
 
 .toggleTitle {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.85rem;
   letter-spacing: 0.05em;
@@ -41,7 +41,7 @@
   flex-shrink: 0;
 }
 
-/* ── Body ── */
+/* â”€â”€ Body â”€â”€ */
 .body {
   padding: 16px;
   border-top: 1px solid var(--border);
@@ -51,7 +51,7 @@
   gap: 14px;
 }
 
-/* ── How-to hint ── */
+/* â”€â”€ How-to hint â”€â”€ */
 .howTo {
   display: flex;
   gap: 10px;
@@ -67,7 +67,7 @@
 .howToIcon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
 .howTo strong { color: var(--text); font-weight: 600; }
 
-/* ── Expect row ── */
+/* â”€â”€ Expect row â”€â”€ */
 .expectRow {
   display: flex;
   justify-content: space-between;
@@ -77,13 +77,13 @@
   padding: 0 2px;
 }
 .expectVal {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.82rem;
   color: var(--orange);
 }
 
-/* ── Input block ── */
+/* â”€â”€ Input block â”€â”€ */
 .inputBlock {
   display: flex;
   flex-direction: column;
@@ -100,7 +100,7 @@
   padding: 8px 12px;
 }
 .startRefLabel {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -108,14 +108,14 @@
   color: var(--muted2);
 }
 .startRefVal {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.9rem;
   color: var(--orange);
 }
 
 .inputLabel {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -145,7 +145,7 @@
   color: var(--text);
   padding: 11px 40px 11px 14px;
   font-size: 1rem;
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
 }
 .input:focus { outline: none; border-color: var(--orange); }
@@ -156,7 +156,7 @@
   font-size: 0.72rem;
   color: var(--muted);
   pointer-events: none;
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
 }
 
@@ -175,7 +175,7 @@
   margin-top: -2px;
 }
 
-/* ── Result ── */
+/* â”€â”€ Result â”€â”€ */
 .result {
   animation: fadeUp 0.25s ease both;
   display: flex;
@@ -183,7 +183,7 @@
   gap: 14px;
 }
 
-/* ── Working ── */
+/* â”€â”€ Working â”€â”€ */
 .working {
   background: var(--bg2);
   border: 1px solid var(--border);
@@ -191,7 +191,7 @@
   overflow: hidden;
 }
 .workingTitle {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -217,7 +217,7 @@
 .workingCalc { background: rgba(255,92,0,0.04); }
 .workingRow strong { color: var(--text); }
 
-/* ── Verdict ── */
+/* â”€â”€ Verdict â”€â”€ */
 .verdict {
   display: flex;
   align-items: center;
@@ -232,7 +232,7 @@
   text-align: center;
 }
 .verdictLabel {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -241,7 +241,7 @@
   margin-bottom: 4px;
 }
 .verdictNum {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 900;
   font-size: 1.5rem;
   color: var(--text);
@@ -253,14 +253,14 @@
   margin-top: 3px;
 }
 .verdictArrow {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-size: 0.78rem;
   font-weight: 700;
   flex-shrink: 0;
   text-align: center;
 }
 
-/* ── New target ── */
+/* â”€â”€ New target â”€â”€ */
 .newTarget {
   background: var(--orange-dim);
   border: 1px solid rgba(255,92,0,0.25);
@@ -269,7 +269,7 @@
   text-align: center;
 }
 .newTargetLabel {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -278,7 +278,7 @@
   margin-bottom: 6px;
 }
 .newTargetNum {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 900;
   font-size: 2.2rem;
   color: var(--text);
@@ -306,7 +306,7 @@
   padding-top: 8px;
 }
 
-/* ── Apply / Applied ── */
+/* â”€â”€ Apply / Applied â”€â”€ */
 .applyBtn {
   width: 100%;
   margin-top: 0;
@@ -317,20 +317,20 @@
   border-radius: var(--radius-sm);
   padding: 12px 16px;
   font-size: 0.82rem;
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   color: #4ade80;
   text-align: center;
 }
 .redo { margin-top: 0; }
 
-/* ── History ── */
+/* â”€â”€ History â”€â”€ */
 .histSection {
   border-top: 1px solid var(--border);
   padding-top: 14px;
 }
 .histTitle {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -359,7 +359,7 @@
 .histRow:last-child { border-bottom: none; }
 .histHead {
   background: var(--bg2);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -373,20 +373,20 @@
   line-height: 1.5;
 }
 
-/* ── Colour tokens ── */
-.orange { color: var(--orange); font-family: 'Syne', sans-serif; font-weight: 700; }
-.green  { color: #4ade80; font-family: 'Syne', sans-serif; font-weight: 700; }
-.amber  { color: #fbbf24; font-family: 'Syne', sans-serif; font-weight: 700; }
+/* â”€â”€ Colour tokens â”€â”€ */
+.orange { color: var(--orange); font-family: var(--font-display); font-weight: 700; }
+.green  { color: #4ade80; font-family: var(--font-display); font-weight: 700; }
+.amber  { color: #fbbf24; font-family: var(--font-display); font-weight: 700; }
 .muted  { color: var(--muted); }
 
-/* ── Mobile ── */
+/* â”€â”€ Mobile â”€â”€ */
 @media (max-width: 480px) {
   .inputRow   { flex-direction: column; }
   .btn        { width: 100% !important; }
   .toggleSub  { display: none; }
   .verdict    { flex-direction: column; gap: 8px; }
   .verdictArrow { transform: rotate(90deg); }
-  /* 3-column history: Date | Real TDEE | Drift — hide Weight + Target */
+  /* 3-column history: Date | Real TDEE | Drift â€” hide Weight + Target */
   .histRow    { grid-template-columns: 1.5fr 1fr 1fr; }
   .histRow span:nth-child(2) { display: none; } /* Weight */
   .histRow span:nth-child(4) { display: none; } /* Target */

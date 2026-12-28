@@ -6,14 +6,16 @@ const Section = ({ label, items, selected, onSelect }) => (
     <label>{label}</label>
     <div className="pills">
       {items.map((item) => (
-        <div
+        <button
+          type="button"
           key={item.label}
+          aria-pressed={selected === item.label}
           className={`pill${selected === item.label ? " active" : ""}`}
           onClick={() => onSelect(item)}
         >
           {item.label}
           {item.hint && <span className={styles.pillHint}>{item.hint}</span>}
-        </div>
+        </button>
       ))}
     </div>
   </div>

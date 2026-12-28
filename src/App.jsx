@@ -1,7 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { supabase, isSupabaseConfigured } from "./lib/supabaseClient";
+import { loadProfile, saveProfile, deleteProfile } from "./utils/profile";
+import { savePlan } from "./utils/trainingPlan";
+import { saveWorkoutLog } from "./utils/workoutLog";
+import { saveCheckin } from "./utils/checkins";
+import { buildDemoSeed, DEMO_USER_ID, GUEST_USER_ID } from "./utils/demoData";
 import Header          from "./components/Header";
 import Footer          from "./components/Footer";
 import ProgressBar     from "./components/ProgressBar";
+import ConfirmModal    from "./components/ConfirmModal";
+import Toast           from "./components/Toast";
+import Auth            from "./components/Auth";
+import ResetPassword   from "./components/ResetPassword";
 import Intro           from "./components/Intro";
 import Dashboard       from "./components/Dashboard";
 import WorkoutLog      from "./components/WorkoutLog";
@@ -16,13 +26,11 @@ import "./styles/global.css";
 import styles from "./App.module.css";
 
 const SESSION_KEY = "apexlifts_session";
-const PROFILE_KEY = "apexlifts_profile"; // the last completed blueprint — lets returning users land on a dashboard instead of redoing the wizard
 
 const INITIAL_FORM = {
   name: "", age: "", gender: "Male", bodyFat: "",
   heightVal: "", heightUnit: "cm",
   weightVal: "", weightUnit: "kg",
-  // Smart defaults — most common answers pre-selected
   job: "Office / Remote",      jobMultiplier: 1.2,
   trainingFreq: "3–4× / week", trainingBonus: 200,
   steps: "7,500–10,000",       stepsBonus: 150,
@@ -34,46 +42,106 @@ const INITIAL_FORM = {
 const STEP_NAMES = { 1: "Your Goal", 2: "Your Body", 3: "Your Lifestyle" };
 
 export default function App() {
+  // ── Auth ──
+  const [session,          setSession]          = useState(null);
+  const [authLoading,      setAuthLoading]      = useState(isSupabaseConfigured);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [showAuth,         setShowAuth]         = useState(false);
+  const [authReason,       setAuthReason]       = useState("");
+
+  // ── Demo / Guest modes ──
+  const [isDemo,           setIsDemo]           = useState(false);
+  const [demoNutrition,    setDemoNutrition]    = useState(null);
+
+  // ── UI feedback ──
+  const [toast,            setToast]            = useState("");
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+  const showToast = useCallback((msg) => setToast(msg), []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthLoading(false);
+      return;
+    }
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
+      setAuthLoading(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+      setSession(newSession);
+      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+      if (event === "SIGNED_IN" && newSession) {
+        setShowAuth(false);
+        setAuthReason("");
+        setIsDemo(false);
+        setDemoNutrition(null);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const realUserId = session?.user?.id ?? null;
+  const activeUserId = isDemo ? DEMO_USER_ID : (realUserId || GUEST_USER_ID);
+  const isGuest = !realUserId && !isDemo;
+
+  // ── App state ──
   const [step,         setStep]         = useState(0);
   const [form,         setForm]         = useState(INITIAL_FORM);
   const [results,      setResults]      = useState(null);
   const [loading,      setLoading]      = useState(false);
   const [error,        setError]        = useState("");
-  // Both read synchronously on first render (not via useEffect) — otherwise there's
-  // a one-frame flash of Intro before the dashboard swaps in on every reopen.
   const [savedSession, setSavedSession] = useState(() => {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
-        const session = JSON.parse(raw);
-        if (session?.step >= 1 && session?.step <= 3 && session?.form) return session;
+        const s = JSON.parse(raw);
+        if (s?.step >= 1 && s?.step <= 3 && s?.form) return s;
       }
     } catch { /* storage unavailable */ }
     return null;
   });
-  const [profile, setProfile] = useState(() => {
-    try {
-      const raw = localStorage.getItem(PROFILE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
-  });
-  const [resultsTab, setResultsTab] = useState(undefined); // deep-link into a Results tab from the dashboard
+  const [profile,        setProfile]        = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [resultsTab,     setResultsTab]     = useState(undefined);
 
-  // Persist session whenever form or step changes (only during active steps)
+  // Load profile whenever active account/mode changes (including guest localStorage or signed-in Supabase).
+  useEffect(() => {
+    if (isDemo) return; // handled synchronously in handleTryDemo
+    let cancelled = false;
+    setProfileLoading(true);
+    (async () => {
+      let loaded = await loadProfile(activeUserId);
+
+      // If user just signed in and had created a guest plan beforehand, migrate it seamlessly.
+      if (realUserId && !loaded) {
+        const guestPlan = await loadProfile(GUEST_USER_ID);
+        if (guestPlan) {
+          await saveProfile(realUserId, guestPlan);
+          await deleteProfile(GUEST_USER_ID);
+          loaded = guestPlan;
+          showToast("Your plan was saved to your account ✓");
+        }
+      }
+
+      if (cancelled) return;
+      setProfile(loaded);
+      if (loaded) {
+        setForm(loaded.form);
+        setResults(loaded.results);
+      }
+      setProfileLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [activeUserId, realUserId, isDemo, showToast]);
+
+  // Persist the in-progress wizard session locally
   useEffect(() => {
     if (step < 1 || step > 3) return;
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify({ form, step }));
     } catch { /* storage unavailable */ }
   }, [form, step]);
-
-  // Persist the profile whenever it changes (first calculation, or a later recalibration)
-  useEffect(() => {
-    if (!profile) return;
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-    } catch { /* storage unavailable */ }
-  }, [profile]);
 
   const updateForm = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -82,20 +150,21 @@ export default function App() {
   const handleCalculate = () => {
     setError("");
     setLoading(true);
-    // Small deliberate delay — the calc is instant, but a jump-cut to results
-    // feels broken; this gives the spinner time to register as real work.
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
         const calc = calculateAll(form);
+        const newProfile = { form, results: calc, savedAt: Date.now() };
         setResults(calc);
-        setProfile({ form, results: calc, savedAt: Date.now() });
+        setProfile(newProfile);
+        await saveProfile(activeUserId, newProfile);
         localStorage.removeItem(SESSION_KEY);
         setStep(4);
+        showToast(realUserId ? "Blueprint saved ✓" : "Blueprint ready — sign in anytime to sync");
       } catch {
         setError("Something went wrong — please check your inputs.");
       }
       setLoading(false);
-    }, 500);
+    }, 350);
   };
 
   const handleApplyRecalibration = (realTDEE, adjustedTarget) => {
@@ -106,23 +175,62 @@ export default function App() {
         targetCals: adjustedTarget,
         ...calcMacros(adjustedTarget, prev.wKg, form.goal),
       };
-      // Keep the persisted profile (and therefore the dashboard) in sync with the recalibration
-      setProfile((p) => (p ? { ...p, results: updated } : p));
+      const updatedProfile = { form, results: updated, savedAt: Date.now() };
+      setProfile(updatedProfile);
+      saveProfile(activeUserId, updatedProfile);
       return updated;
     });
+    showToast("Calorie target updated ✓");
   };
 
-  const handleRestart = () => {
+  const handleTryDemo = async () => {
+    const seed = buildDemoSeed();
+    localStorage.setItem(`apexlifts_profile_${DEMO_USER_ID}`, JSON.stringify(seed.profile));
+    localStorage.setItem(`apexlifts_plan_${DEMO_USER_ID}`, JSON.stringify(seed.plan));
+    localStorage.setItem(`apexlifts_logs_${DEMO_USER_ID}`, JSON.stringify(seed.workoutLogs));
+    localStorage.setItem(`apexlifts_checkins_${DEMO_USER_ID}`, JSON.stringify(seed.checkins));
+
+    // Also keep helper imports active for demo updates
+    void savePlan; void saveWorkoutLog; void saveCheckin;
+
+    setIsDemo(true);
+    setDemoNutrition(seed.demoTodayNutrition);
+    setProfile(seed.profile);
+    setForm(seed.profile.form);
+    setResults(seed.profile.results);
+    setProfileLoading(false);
+    setShowAuth(false);
+    setStep(0);
+    showToast("Live Demo loaded — 6 weeks of data ready ⚡");
+  };
+
+  const handleExitDemo = () => {
+    setIsDemo(false);
+    setDemoNutrition(null);
+    setProfile(null);
+    setResults(null);
+    setForm(INITIAL_FORM);
+    setStep(0);
+    showToast("Exited demo mode");
+  };
+
+  const handleConfirmReset = async () => {
+    setConfirmResetOpen(false);
     localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(PROFILE_KEY);
     setResults(null);
     setProfile(null);
+    setForm(INITIAL_FORM);
     setError("");
+    setStep(1);
+    await deleteProfile(activeUserId);
+    showToast("Plan reset — let's build your new one");
+  };
+
+  const handleEditStats = () => {
+    if (profile?.form) setForm(profile.form);
     setStep(1);
   };
 
-  // From the dashboard: jump straight to Results using the saved profile,
-  // optionally deep-linking into a specific tab (e.g. "Training" to build a split).
   const handleViewBlueprint = (tab) => {
     if (!profile) return;
     setForm(profile.form);
@@ -131,11 +239,20 @@ export default function App() {
     setStep(4);
   };
 
-  // From Results back to the dashboard — the profile is already persisted, so this is a pure nav action
-  const handleBackToDashboard = () => setStep(0);
+  const handleNavigate = (navId) => {
+    setShowAuth(false);
+    if (navId === "home") { setStep(0); return; }
+    if (navId === "workout") { setStep(profile ? 5 : 0); return; }
+    if (navId === "blueprint") {
+      if (profile) handleViewBlueprint();
+      else setStep(0);
+    }
+  };
 
-  // From the dashboard into the workout logger (step 5) — its own self-contained screen
-  const handleLogWorkout = () => setStep(5);
+  const handlePromptAuth = (reason = "") => {
+    setAuthReason(reason);
+    setShowAuth(true);
+  };
 
   const handleContinueSaved = () => {
     setForm(savedSession.form);
@@ -149,23 +266,100 @@ export default function App() {
     setStep(1);
   };
 
+  const handleSignOut = async () => {
+    if (supabase) await supabase.auth.signOut();
+    setStep(0);
+    setForm(INITIAL_FORM);
+    setResults(null);
+    setProfile(null);
+    setIsDemo(false);
+    setDemoNutrition(null);
+    setError("");
+    showToast("Signed out");
+  };
+
+  const activeNav = step === 5 ? "workout" : step === 4 ? "blueprint" : "home";
+
+  if (authLoading) {
+    return (
+      <div className={styles.app}>
+        <Header />
+        <main className={styles.main}>
+          <p className={styles.loadingNote}>Loading…</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (passwordRecovery) {
+    return (
+      <div className={styles.app}>
+        <Header />
+        <main className={styles.main}>
+          <ResetPassword onDone={() => setPasswordRecovery(false)} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (showAuth && !realUserId) {
+    return (
+      <div className={styles.app}>
+        <Header activeNav={activeNav} onNavigate={handleNavigate} hasProfile={!!profile} isDemo={isDemo} onExitDemo={handleExitDemo} />
+        <main className={styles.main}>
+          <Auth
+            reason={authReason}
+            onBack={() => { setShowAuth(false); setAuthReason(""); }}
+          />
+        </main>
+        <Footer />
+        <Toast message={toast} onDone={() => setToast("")} />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.app}>
-      <Header />
-      <ProgressBar value={progress} step={step} stepNames={STEP_NAMES} />
+      <Header
+        activeNav={activeNav}
+        onNavigate={handleNavigate}
+        hasProfile={!!profile}
+        isDemo={isDemo}
+        isSignedIn={!!realUserId}
+        onSignIn={() => handlePromptAuth("Sign in to sync your workouts & macros across devices.")}
+        onSignOut={handleSignOut}
+        onExitDemo={handleExitDemo}
+      />
+      <ProgressBar
+        value={progress}
+        step={step}
+        stepNames={STEP_NAMES}
+        onSelectStep={(n) => setStep(n)}
+      />
 
       <main className={styles.main}>
         {step === 0 && (
-          profile ? (
+          profileLoading ? (
+            <p className={styles.loadingNote}>Loading your dashboard…</p>
+          ) : profile ? (
             <Dashboard
               profile={profile}
+              userId={activeUserId}
+              isDemo={isDemo}
+              isGuest={isGuest}
+              demoNutrition={demoNutrition}
               onViewBlueprint={handleViewBlueprint}
-              onStartOver={handleRestart}
-              onLogWorkout={handleLogWorkout}
+              onEditStats={handleEditStats}
+              onStartOver={() => setConfirmResetOpen(true)}
+              onLogWorkout={() => setStep(5)}
+              onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
+              onExitDemo={handleExitDemo}
             />
           ) : (
             <Intro
               onStart={() => setStep(1)}
+              onTryDemo={handleTryDemo}
               savedSession={savedSession}
               stepNames={STEP_NAMES}
               onContinue={handleContinueSaved}
@@ -200,19 +394,36 @@ export default function App() {
           <Results
             form={form}
             results={results}
-            onRestart={handleRestart}
+            userId={activeUserId}
+            isGuest={isGuest}
+            isDemo={isDemo}
+            onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
+            onRestart={() => setConfirmResetOpen(true)}
             onApplyRecalibration={handleApplyRecalibration}
-            onBackToDashboard={handleBackToDashboard}
+            onBackToDashboard={() => setStep(0)}
             initialTab={resultsTab}
           />
         )}
 
         {step === 5 && profile && (
-          <WorkoutLog profile={profile} onBack={handleBackToDashboard} />
+          <WorkoutLog profile={profile} userId={activeUserId} onBack={() => setStep(0)} />
         )}
       </main>
 
       <Footer />
+
+      <ConfirmModal
+        open={confirmResetOpen}
+        title="Reset your current plan?"
+        message="This clears your current calorie & macro blueprint so you can start fresh. Your workout history stays intact."
+        confirmLabel="Reset Plan"
+        cancelLabel="Keep Plan"
+        destructive
+        onConfirm={handleConfirmReset}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
+
+      <Toast message={toast} onDone={() => setToast("")} />
     </div>
   );
 }
