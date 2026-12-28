@@ -385,7 +385,7 @@
   .btn        { width: 100% !important; }
   .toggleSub  { display: none; }
   .verdict    { flex-direction: column; gap: 8px; }
-  .verdictArrow { transform: rotate(90deg); }
+  .verdictArrow { }
   /* 3-column history: Date | Real TDEE | Drift â€” hide Weight + Target */
   .histRow    { grid-template-columns: 1.5fr 1fr 1fr; }
   .histRow span:nth-child(2) { display: none; } /* Weight */

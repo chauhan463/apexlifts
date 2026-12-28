@@ -7,6 +7,7 @@ function isLocalUser(userId) {
   return !userId || userId === DEMO_USER_ID || userId === GUEST_USER_ID || !supabase;
 }
 
+// Null when nothing is saved. Throws when that couldn't be checked.
 export async function loadProfile(userId) {
   if (isLocalUser(userId)) {
     try {
@@ -21,7 +22,7 @@ export async function loadProfile(userId) {
     .select("*")
     .eq("user_id", userId)
     .maybeSingle();
-  if (error) { console.error("loadProfile:", error.message); return null; }
+  if (error) throw new Error(`loadProfile: ${error.message}`);
   if (!data) return null;
   return { form: data.form, results: data.results, savedAt: new Date(data.saved_at).getTime() };
 }

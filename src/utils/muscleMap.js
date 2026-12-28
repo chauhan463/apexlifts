@@ -1,4 +1,5 @@
 import { isSetDone, todayISO } from "./workoutLog";
+import { getExerciseDemo } from "./exerciseDemos";
 
 // Canonical muscle groups the anatomy figure knows how to highlight.
 export const MUSCLES = [
@@ -71,15 +72,36 @@ const UNION_RULES = [
   { re: /\babs?\b|crunch|plank|core|sit[\s-]?up/,              muscles: ["abs"] },
 ];
 
+// The demos name muscles in more detail than the figure shows. Ones it can't
+// show, such as hip flexors, are left out.
+const DEMO_MUSCLES = {
+  "Chest": "chest",
+  "Lats": "back", "Upper Back": "back", "Lower Back": "back", "Traps": "back",
+  "Front Delts": "shoulders", "Side Delts": "shoulders", "Rear Delts": "shoulders",
+  "Biceps": "biceps", "Triceps": "triceps", "Forearms": "forearms",
+  "Core": "abs", "Obliques": "abs",
+  "Quads": "quads", "Hamstrings": "hamstrings", "Glutes": "glutes", "Abductors": "glutes", "Calves": "calves",
+};
+
+// Muscles a demo works at least half as hard as its main one, hardest first.
+function musclesFromDemo(demo) {
+  const worked = demo.muscles.filter(([, share]) => share >= 0.5).sort((a, b) => b[1] - a[1]);
+  return [...new Set(worked.map(([muscle]) => DEMO_MUSCLES[muscle]).filter(Boolean))];
+}
+
 function normalize(name) {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 // Returns the list of muscle keys an exercise name trains — exact template
-// match first, then keyword fallback for custom/free-text entries.
+// match first, then the exercise's demo, then keywords for free-text entries.
 export function getMusclesForExercise(name) {
   const norm = normalize(name);
   if (EXACT_MAP[norm]) return EXACT_MAP[norm];
+
+  const demo = getExerciseDemo(name);
+  const fromDemo = demo ? musclesFromDemo(demo) : [];
+  if (fromDemo.length > 0) return fromDemo;
 
   for (const rule of EXCLUSIVE_RULES) {
     if (rule.re.test(norm)) return rule.muscles;

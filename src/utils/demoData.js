@@ -49,7 +49,7 @@ export function buildDemoSeed() {
   };
 
   const results = calculateAll(form);
-  const profile = { form, results, savedAt: Date.now() };
+  const profile = { form, results, savedAt: Date.now() - 7 * 86400000 }; // the latest check-in, so another is due
 
   const selectedDays = ["Mon", "Tue", "Thu", "Fri"];
   const sessions = [
@@ -102,12 +102,12 @@ export function buildDemoSeed() {
 
   // 6 weeks of progressive check-ins (newest first)
   const checkins = [
-    { id: "demo-c6", date: labelDaysAgo(1),  weightVal: 76.4, unit: "kg", actualChangeKg: -0.2, realTDEE: 2540, adjustedTarget: 2440, tdeeDiff: -10, bodyFatPct: 17.2 },
-    { id: "demo-c5", date: labelDaysAgo(8),  weightVal: 76.6, unit: "kg", actualChangeKg: -0.3, realTDEE: 2575, adjustedTarget: 2475, tdeeDiff: 25,  bodyFatPct: 17.5 },
-    { id: "demo-c4", date: labelDaysAgo(15), weightVal: 76.9, unit: "kg", actualChangeKg: -0.3, realTDEE: 2560, adjustedTarget: 2460, tdeeDiff: 10,  bodyFatPct: 17.9 },
-    { id: "demo-c3", date: labelDaysAgo(22), weightVal: 77.2, unit: "kg", actualChangeKg: -0.4, realTDEE: 2600, adjustedTarget: 2500, tdeeDiff: 50,  bodyFatPct: 18.3 },
-    { id: "demo-c2", date: labelDaysAgo(29), weightVal: 77.6, unit: "kg", actualChangeKg: -0.5, realTDEE: 2610, adjustedTarget: 2510, tdeeDiff: 60,  bodyFatPct: 18.7 },
-    { id: "demo-c1", date: labelDaysAgo(36), weightVal: 78.1, unit: "kg", actualChangeKg: -0.4, realTDEE: 2580, adjustedTarget: 2480, tdeeDiff: 30,  bodyFatPct: 19.1 },
+    { id: "demo-c6", date: labelDaysAgo(7),  weightVal: 76.4, unit: "kg", actualChangeKg: -0.2, realTDEE: 2540, adjustedTarget: 2440, tdeeDiff: -10, bodyFatPct: 17.2 },
+    { id: "demo-c5", date: labelDaysAgo(14),  weightVal: 76.6, unit: "kg", actualChangeKg: -0.3, realTDEE: 2575, adjustedTarget: 2475, tdeeDiff: 25,  bodyFatPct: 17.5 },
+    { id: "demo-c4", date: labelDaysAgo(21), weightVal: 76.9, unit: "kg", actualChangeKg: -0.3, realTDEE: 2560, adjustedTarget: 2460, tdeeDiff: 10,  bodyFatPct: 17.9 },
+    { id: "demo-c3", date: labelDaysAgo(28), weightVal: 77.2, unit: "kg", actualChangeKg: -0.4, realTDEE: 2600, adjustedTarget: 2500, tdeeDiff: 50,  bodyFatPct: 18.3 },
+    { id: "demo-c2", date: labelDaysAgo(35), weightVal: 77.6, unit: "kg", actualChangeKg: -0.5, realTDEE: 2610, adjustedTarget: 2510, tdeeDiff: 60,  bodyFatPct: 18.7 },
+    { id: "demo-c1", date: labelDaysAgo(42), weightVal: 78.1, unit: "kg", actualChangeKg: -0.4, realTDEE: 2580, adjustedTarget: 2480, tdeeDiff: 30,  bodyFatPct: 19.1 },
   ];
 
   // 6 weeks of workout logs (newest first, 12 realistic progressive sessions)

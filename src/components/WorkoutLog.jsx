@@ -8,6 +8,9 @@ import {
   getBests, setsBefore, findNewRecords, suggestWeight, getVolume, restSecondsFor,
 } from "../utils/strength";
 import { unlockSound } from "../utils/restSound";
+import { getExerciseDemo, isSameExercise } from "../utils/exerciseDemos";
+import LoadError from "./LoadError";
+import AddExercise from "./AddExercise";
 import SessionPicker from "./SessionPicker";
 import WorkoutDock from "./WorkoutDock";
 import WorkoutSummary from "./WorkoutSummary";
@@ -73,11 +76,12 @@ export default function WorkoutLog({ profile, userId, onBack, onBuildPlan }) {
   });
 
   const [loading, setLoading]     = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt]     = useState(0);
   const [plan, setPlan]           = useState(null);
   const [session, setSession]     = useState(null); // { day, session: { name, exercises[] } } or null
   const [exercises, setExercises] = useState([]);
   const [logs, setLogs]           = useState([]); // earlier workouts, for the 7-day body map
-  const [newExName, setNewExName] = useState("");
   const [adding, setAdding]       = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [leaving, setLeaving]     = useState(false);
@@ -108,18 +112,22 @@ export default function WorkoutLog({ profile, userId, onBack, onBuildPlan }) {
   // Load plan + prior logs once, then hydrate today's exercise/set state from them.
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadFailed(false);
     (async () => {
-      const plan = await loadPlan(userId, form.goal);
-      const logs = await loadWorkoutLogs(userId, unit);
+      const [plan, logs] = await Promise.all([loadPlan(userId, form.goal), loadWorkoutLogs(userId, unit)]);
       const sess = findSessionForToday(plan, todayLabel, findLogForDate(logs, iso));
       if (cancelled) return;
       setPlan(plan);
       setLogs(logs);
       if (sess) openSession(sess, logs);
       setLoading(false);
-    })();
+    })().catch((e) => {
+      console.error(e);
+      if (!cancelled) setLoadFailed(true);
+    });
     return () => { cancelled = true; };
-  }, [userId, form.goal]);
+  }, [userId, form.goal, attempt]);
 
   // Writes one entry at a time, always finishing with the newest, so quick
   // edits can't land out of order. Resolves to false if a save failed.
@@ -228,16 +236,22 @@ export default function WorkoutLog({ profile, userId, onBack, onBuildPlan }) {
     }));
   };
 
-  const addExercise = () => {
-    const name = newExName.trim();
-    if (!name) return;
+  const addExercise = (typed) => {
+    setAdding(false);
+    scrollNext.current = true;
+    const already = exercises.findIndex((ex) => isSameExercise(ex.name, typed));
+    if (already >= 0) { setOpenIdx(already); return; }
+    // Keep the name it was logged under before, so its history and records carry on.
+    const past = logs.flatMap((l) => l.exercises).find((ex) => isSameExercise(ex.name, typed));
+    const name = past?.name ?? getExerciseDemo(typed)?.name ?? typed;
+    const lastLog = findLastExerciseLog(logs, name, iso);
     setExercises((prev) => [...prev, {
-      name, target: "added by you", lastLog: null,
-      sets: [{ reps: "", weight: "", done: false }], custom: true,
+      name, target: "added by you", lastLog, custom: true,
+      sets: lastLog
+        ? lastLog.sets.map(({ reps, weight }) => ({ reps, weight, done: false }))
+        : [{ reps: "", weight: "", done: false }],
     }]);
     setOpenIdx(exercises.length);
-    setNewExName("");
-    setAdding(false);
   };
 
   const removeExercise = (exIdx) => {
@@ -245,6 +259,14 @@ export default function WorkoutLog({ profile, userId, onBack, onBuildPlan }) {
     setExercises(remaining);
     setOpenIdx(nextUnfinished(remaining, exIdx));
   };
+
+  if (loadFailed) {
+    return (
+      <div className={styles.wrap}>
+        <LoadError what="your workouts" onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -359,22 +381,12 @@ export default function WorkoutLog({ profile, userId, onBack, onBuildPlan }) {
       {/* ── Quick add — bolt an extra exercise onto today's session ── */}
       <div className={styles.addExCard}>
         {adding ? (
-          <div className={styles.addExForm}>
-            <input
-              type="text"
-              placeholder="Exercise name"
-              value={newExName}
-              onChange={(e) => setNewExName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addExercise()}
-              autoFocus
-            />
-            <button className="btn btn-primary btn-sm" onClick={addExercise} disabled={!newExName.trim()}>
-              Add
-            </button>
-            <button className={styles.setBtn} onClick={() => { setAdding(false); setNewExName(""); }}>
-              Cancel
-            </button>
-          </div>
+          <AddExercise
+            gender={form.gender}
+            current={exercises.map((ex) => ex.name)}
+            onAdd={addExercise}
+            onCancel={() => setAdding(false)}
+          />
         ) : (
           <button className={styles.addExToggle} onClick={() => setAdding(true)}>
             + Add exercise

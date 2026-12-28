@@ -13,6 +13,7 @@ export function getTodayLabel(date = new Date()) {
   return WEEKDAY_LABELS[date.getDay()];
 }
 
+// Null when there's no plan for this goal. Throws when that couldn't be checked.
 export async function loadPlan(userId, goal) {
   if (isLocalUser(userId)) {
     try {
@@ -29,7 +30,7 @@ export async function loadPlan(userId, goal) {
     .select("*")
     .eq("user_id", userId)
     .maybeSingle();
-  if (error) { console.error("loadPlan:", error.message); return null; }
+  if (error) throw new Error(`loadPlan: ${error.message}`);
   if (!data || data.goal !== goal) return null;
   return {
     goal: data.goal,

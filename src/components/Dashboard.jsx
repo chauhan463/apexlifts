@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { getTodayLabel, loadPlan, findSessionForToday, findNextSession } from "../utils/trainingPlan";
 import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
 import { MUSCLES, MUSCLE_LABELS, getMuscleSets, countDoneSets, logsFromPastWeek } from "../utils/muscleMap";
+import LoadError from "./LoadError";
 import styles from "./Dashboard.module.css";
 
 const MUSCLES_SHOWN = 3;
@@ -54,12 +55,15 @@ export default function Dashboard({
   });
 
   const [loading, setLoading]         = useState(true);
+  const [loadFailed, setLoadFailed]   = useState(false);
+  const [attempt, setAttempt]         = useState(0);
   const [plan, setPlan]               = useState(null);
   const [workoutLogs, setWorkoutLogs] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadFailed(false);
     Promise.all([
       loadPlan(userId, form.goal),
       loadWorkoutLogs(userId, form.weightUnit),
@@ -68,9 +72,20 @@ export default function Dashboard({
       setPlan(p);
       setWorkoutLogs(logs);
       setLoading(false);
+    }).catch((e) => {
+      console.error(e);
+      if (!cancelled) setLoadFailed(true);
     });
     return () => { cancelled = true; };
-  }, [userId, form.goal, form.weightUnit]);
+  }, [userId, form.goal, form.weightUnit, attempt]);
+
+  if (loadFailed) {
+    return (
+      <div className={styles.wrap}>
+        <LoadError what="your workouts" onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    );
+  }
 
   if (loading) {
     return (

@@ -101,6 +101,40 @@ export const calcTargetCals = (tdee, goal, weeks) => {
   return Math.round(tdee + (GOAL_ADJUSTMENTS[goal] || 0));
 };
 
+// kcal a goal adds to maintenance (minus = deficit), before any limits.
+export const getGoalOffset = (form) => calcTargetCals(0, form.goal, form.cutDuration);
+
+// ─── Calorie limits ───────────────────────────────────────────────────────────
+
+export const ADULT_AGE = 18;
+export const getMinimumCals = (form) => (form.gender === "Female" ? 1400 : 1600);
+
+// A deficit never goes below the minimum, and nobody under 18 gets one. People who
+// burn less than the minimum get their maintenance, since more would add weight.
+export const limitCals = (form, tdee, cals) => {
+  const lowest = parseInt(form.age) < ADULT_AGE ? tdee : Math.min(tdee, getMinimumCals(form));
+  return Math.max(cals, lowest);
+};
+
+// Applies the limits to a set of results and works out macros for the final target.
+// `calorieLimit` says why the target was raised: "age", "minimum" or null.
+export const applyCalorieLimit = (form, results) => {
+  const targetCals = limitCals(form, results.tdee, results.targetCals);
+  const raised = targetCals !== results.targetCals;
+  // Results saved with a raised target keep the reason when they're loaded again.
+  const wanted = results.tdee + getGoalOffset(form);
+  const limited = raised || (targetCals > wanted && limitCals(form, results.tdee, wanted) === targetCals);
+  const calorieLimit = !limited ? null : parseInt(form.age) < ADULT_AGE ? "age" : "minimum";
+  return {
+    ...results,
+    targetCals,
+    calorieLimit,
+    // The step ladder describes the usual deficit, which isn't the one in use.
+    deficitStep: calorieLimit ? null : results.deficitStep,
+    ...calcMacros(targetCals, results.wKg, form.goal),
+  };
+};
+
 /**
  * Goal-aware macros — research backed
  *
@@ -137,6 +171,17 @@ export const calcMacros = (targetCals, weightKg, goal = "") => {
   return { proteinG, fatG, carbG };
 };
 
+// Resting burn from the form, using body fat when it's known.
+export const getBMR = (form) => {
+  const wKg = toKg(form.weightVal, form.weightUnit);
+  const bodyFatPct = parseFloat(form.bodyFat);
+  if (bodyFatPct > 0 && bodyFatPct < 60) {
+    return { bmr: calcBMR_KatchMcArdle(wKg, bodyFatPct), bmrFormula: "Katch-McArdle" };
+  }
+  const hCm = toCm(form.heightVal, form.heightUnit);
+  return { bmr: calcBMR(wKg, hCm, parseInt(form.age), form.gender), bmrFormula: "Mifflin-St Jeor" };
+};
+
 /**
  * Run all calculations from raw form values.
  * Throws if any required input is invalid — App.jsx catches and shows error.
@@ -151,23 +196,16 @@ export const calculateAll = (form) => {
   if (!age || age < 13 || age > 99) throw new Error("Invalid age");
   if (!form.jobMultiplier) throw new Error("Select a job type");
 
-  const bodyFatPct = parseFloat(form.bodyFat);
-  const useKatchMcArdle = bodyFatPct > 0 && bodyFatPct < 60;
-
-  const bmr = useKatchMcArdle
-    ? calcBMR_KatchMcArdle(wKg, bodyFatPct)
-    : calcBMR(wKg, hCm, age, form.gender);
-  const bmrFormula = useKatchMcArdle ? "Katch-McArdle" : "Mifflin-St Jeor";
+  const { bmr, bmrFormula } = getBMR(form);
   const tdee       = calcTDEE(bmr, form.jobMultiplier, form.trainingBonus, form.stepsBonus);
   const targetCals = calcTargetCals(tdee, form.goal, form.cutDuration);
-  const macros     = calcMacros(targetCals, wKg, form.goal);
 
   const deficitStep =
     form.goal === "Lose fat"     ? getProgressiveDeficit(form.cutDuration) :
     form.goal === "Build muscle" ? getProgressiveSurplus(form.cutDuration) :
     null;
 
-  return { wKg, hCm, age, tdee, targetCals, deficitStep, bmrFormula, ...macros };
+  return applyCalorieLimit(form, { wKg, hCm, age, tdee, targetCals, deficitStep, bmrFormula });
 };
 
 // ─── Progressive deficit / metabolic adaptation analysis ─────────────────────
@@ -178,9 +216,6 @@ export const analyseDeficitHistory = (form, results) => {
 
   const weeks       = form.cutDuration ?? 0;
   const weightLost  = parseFloat(form.weightLost) || 0;
-
-  // Minimum intake floors (below these = muscle loss risk regardless)
-  const floorKcal = form.gender === "Female" ? 1400 : 1600;
 
   // Adapted TDEE estimate — body downregulates ~10-15% after extended cuts
   const adaptedTDEE = weeks >= 8
@@ -195,11 +230,6 @@ export const analyseDeficitHistory = (form, results) => {
   const goods   = []; // ✅ green — on track
   let dietBreak = null;
   let reverse   = null;
-
-  // ── Floor check ──
-  if (results.targetCals < floorKcal) {
-    alerts.push(`Your target of ${results.targetCals} kcal is below the safe minimum of ${floorKcal} kcal. Eating this low risks muscle loss, hormonal disruption, and metabolic damage. Increase calories and extend the cut timeline instead.`);
-  }
 
   // ── Duration-based advice ──
   if (weeks === 0) {
@@ -220,7 +250,7 @@ export const analyseDeficitHistory = (form, results) => {
       reason: "Significant adaptation — diet break recommended",
       cals: adaptedTDEE,
       duration: "1–2 weeks",
-      after: `Resume cut at ${Math.round(adaptedTDEE - 200)} kcal after the break`,
+      after: `Resume cut at ${limitCals(form, adaptedTDEE, adaptedTDEE - 200)} kcal after the break`,
     };
   } else {
     alerts.push(`12+ weeks in — this is a long cut. Metabolic adaptation is now significant (~12% reduction, estimated maintenance ${adaptedTDEE} kcal). Continuing in a deficit risks muscle loss, hormonal suppression, and rebound weight gain. A reverse diet back to ${adaptedTDEE} kcal is recommended before cutting again.`);
@@ -282,12 +312,12 @@ export const analyseBulkHistory = (form, results) => {
       note: "Brief maintenance phases during a bulk reset hunger hormones (leptin/ghrelin), improve insulin sensitivity, and result in better lean mass to fat ratios in the next bulk block. (Barakat et al. 2020)",
     };
   } else {
-    alerts.push(`12+ weeks of continuous bulking — beyond this point, fat gain significantly outpaces muscle gain for most people. A 3–4 week mini cut at ${Math.round(results.tdee - 200)} kcal will strip excess fat, restore insulin sensitivity, and set you up for a more productive next bulk.`);
+    alerts.push(`12+ weeks of continuous bulking — beyond this point, fat gain significantly outpaces muscle gain for most people. A 3–4 week mini cut at ${limitCals(form, results.tdee, results.tdee - 200)} kcal will strip excess fat, restore insulin sensitivity, and set you up for a more productive next bulk.`);
     protocol = {
       type: "mini_cut",
       title: "✂️ Recommended: Mini Cut",
       rows: [
-        { label: "Eat at",        value: `${Math.round(results.tdee - 200)} kcal / day` },
+        { label: "Eat at",        value: `${limitCals(form, results.tdee, results.tdee - 200)} kcal / day` },
         { label: "Duration",      value: "3–4 weeks" },
         { label: "Protein",       value: `Keep at ${results.proteinG}g — critical during a cut` },
         { label: "Training",      value: "Maintain all lifts — this is not a diet, it's a reset" },
@@ -335,7 +365,7 @@ export const analyseRecompHistory = (form, results) => {
       type: "phase_split",
       title: "🔄 Consider: Dedicated Phase Split",
       rows: [
-        { label: "Option A — Cut first", value: `${Math.round(results.tdee - 200)} kcal for 8 weeks` },
+        { label: "Option A — Cut first", value: `${limitCals(form, results.tdee, results.tdee - 200)} kcal for 8 weeks` },
         { label: "Option B — Bulk first", value: `${results.targetCals + 300} kcal for 8–12 weeks` },
         { label: "Who suits Option A", value: "Body fat feels high, want to see definition first" },
         { label: "Who suits Option B", value: "Feel lean already, want to build more size" },
@@ -349,7 +379,7 @@ export const analyseRecompHistory = (form, results) => {
       title: "🔄 Recommended: Move to Dedicated Phases",
       rows: [
         { label: "Recommended next step", value: "Assess current body fat first" },
-        { label: "If > 18% BF (men) / > 28% (women)", value: `Cut: ${Math.round(results.tdee - 200)} kcal for 8–12 weeks` },
+        { label: "If > 18% BF (men) / > 28% (women)", value: `Cut: ${limitCals(form, results.tdee, results.tdee - 200)} kcal for 8–12 weeks` },
         { label: "If < 18% BF (men) / < 28% (women)", value: `Bulk: ${results.targetCals + 300} kcal for 12–16 weeks` },
         { label: "Protein", value: `Keep at ${results.proteinG}g throughout` },
       ],
@@ -383,7 +413,7 @@ export const analyseMaintenanceHistory = (form, results) => {
       type: "deliberate_phase",
       title: "📋 Consider: A Deliberate Phase",
       rows: [
-        { label: "If you feel 'soft'", value: `Mini cut: ${Math.round(results.tdee - 200)} kcal for 6–8 weeks` },
+        { label: "If you feel 'soft'", value: `Mini cut: ${limitCals(form, results.tdee, results.tdee - 200)} kcal for 6–8 weeks` },
         { label: "If you feel 'skinny'", value: `Mini bulk: ${Math.round(results.tdee + 250)} kcal for 8–12 weeks` },
         { label: "Protein throughout", value: `${results.proteinG}g / day minimum` },
         { label: "After the phase", value: "Return to maintenance with improved composition" },
@@ -398,7 +428,7 @@ export const analyseMaintenanceHistory = (form, results) => {
       rows: [
         { label: "Assess first", value: "How do you look and feel vs 6 months ago?" },
         { label: "More muscle needed", value: `Bulk: ${Math.round(results.tdee + 250)} kcal for 12 weeks` },
-        { label: "Less fat wanted", value: `Cut: ${Math.round(results.tdee - 200)} kcal for 8–10 weeks` },
+        { label: "Less fat wanted", value: `Cut: ${limitCals(form, results.tdee, results.tdee - 200)} kcal for 8–10 weeks` },
         { label: "Return to maintenance", value: `${results.tdee} kcal with better composition` },
       ],
       note: "Research consistently shows that periodic dietary phases produce better long-term body composition than flat maintenance, even when average calorie intake is identical. (Hall et al. 2011)",
@@ -462,6 +492,8 @@ export const analysePerformanceHistory = (form, results) => {
 // ─── Master router — returns analysis for any goal ───────────────────────────
 export const analyseGoalHistory = (form, results) => {
   if (form.cutDuration === undefined) return null;
+  // This advice is about cutting and bulking phases, which isn't for under-18s.
+  if (parseInt(form.age) < ADULT_AGE) return null;
   switch (form.goal) {
     case "Lose fat":            return analyseDeficitHistory(form, results);
     case "Build muscle":        return analyseBulkHistory(form, results);

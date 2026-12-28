@@ -257,20 +257,6 @@
 }
 .addExToggle:hover { color: var(--orange); }
 
-.addExForm {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.addExForm input {
-  flex: 1;
-  min-width: 140px;
-  padding: 9px 12px;
-  font-size: 0.9rem;
-}
-.addExForm .btn { width: auto; margin-top: 0; }
-
 @media (max-width: 400px) {
   .setHeadRow, .setRow { grid-template-columns: 24px 1fr 1fr 44px; gap: 6px; }
   .setRow input { padding: 9px 4px; font-size: 1rem; }

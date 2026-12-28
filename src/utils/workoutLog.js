@@ -92,7 +92,8 @@ function cleanLogs(logs, unit) {
     .filter((log) => log.exercises.length > 0);
 }
 
-// Newest first, with weights in `unit`.
+// Newest first, with weights in `unit`. Throws when they couldn't be loaded, because an
+// empty list would let the next save replace today's workout.
 export async function loadWorkoutLogs(userId, unit) {
   if (isLocalUser(userId)) {
     return cleanLogs(readLocalLogs(userId).sort((a, b) => (a.date < b.date ? 1 : -1)), unit);
@@ -103,7 +104,7 @@ export async function loadWorkoutLogs(userId, unit) {
     .eq("user_id", userId)
     .order("date", { ascending: false })
     .limit(MAX_LOGS);
-  if (error) { console.error("loadWorkoutLogs:", error.message); return []; }
+  if (error) throw new Error(`loadWorkoutLogs: ${error.message}`);
   return cleanLogs(data.map(rowToLog), unit);
 }
 

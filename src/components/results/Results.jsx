@@ -7,9 +7,7 @@ import ShareCard       from "./ShareCard";
 import MacroFoodGuide  from "./MacroFoodGuide";
 import CheckIn         from "./CheckIn";
 import styles          from "./Results.module.css";
-import { analyseGoalHistory } from "../../utils/calculations";
-
-const SURPLUS_GOALS = ["Build muscle", "Improve performance"];
+import { analyseGoalHistory, getMinimumCals } from "../../utils/calculations";
 
 const TABS = ["Training", "Overview", "Nutrition", "Tools"];
 
@@ -50,6 +48,7 @@ function CountUp({ value }) {
 export default function Results({
   form,
   results,
+  weighedAt,
   userId,
   isGuest,
   isDemo,
@@ -70,12 +69,8 @@ export default function Results({
   const cPct = Math.round((carbG * 4 / totalKcal) * 100);
   const macroPct = { p: pPct, c: cPct, f: 100 - pPct - cPct };
 
-  const deficitSurplus =
-    form.goal === "Lose fat"
-      ? `-${tdee - targetCals}`
-      : SURPLUS_GOALS.includes(form.goal)
-      ? `+${targetCals - tdee}`
-      : "±0";
+  const offset = targetCals - tdee;
+  const deficitSurplus = offset === 0 ? "±0" : offset > 0 ? `+${offset}` : String(offset);
 
   const deficitAnalysis = analyseGoalHistory(form, results);
 
@@ -144,6 +139,17 @@ export default function Results({
           <p className={styles.explain}>
             Maintenance is what your body burns in a day. Eat less than that to lose weight, or more to gain.
           </p>
+          {results.calorieLimit === "age" && (
+            <p className={styles.explain}>
+              You&apos;re under 18, so your target doesn&apos;t go below maintenance. Talk to a doctor before trying to lose weight.
+            </p>
+          )}
+          {results.calorieLimit === "minimum" && (
+            <p className={styles.explain}>
+              We stop lowering calories at {getMinimumCals(form).toLocaleString()} kcal, or at maintenance if you burn less than that.
+              Talk to a doctor or dietitian before eating less than your target.
+            </p>
+          )}
 
           {isNew && (
             <button type="button" className={`btn btn-primary ${styles.next}`} onClick={() => setTab("Training")}>
@@ -199,7 +205,7 @@ export default function Results({
       {/* ── Tools ── */}
       {tab === "Tools" && (
         <div className={styles.tabPanel}>
-          <CheckIn form={form} results={results} userId={userId} onApplyRecalibration={onApplyRecalibration} />
+          <CheckIn form={form} results={results} weighedAt={weighedAt} userId={userId} onApplyRecalibration={onApplyRecalibration} />
           <hr className="divider" />
           <ShareCard form={form} results={results} />
         </div>

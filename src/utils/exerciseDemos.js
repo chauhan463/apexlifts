@@ -1,4 +1,7 @@
-// 3D demos for the exercises in the training plans. Clips live in public/exercise-demos
+import EXTRA_DEMOS from "./extraDemos.json";
+
+// 3D demos for the exercises in the training plans. extraDemos.json has the ones people
+// can add themselves, in the same shape. Clips live in public/exercise-demos
 // and come from github.com/cihataykas/talktofit-3d-exercises (MIT).
 // muscles: [name, share], in the order the clip stores them; 1 is the hardest worked.
 // mistakes: [form id in the clip, body region to mark, label].
@@ -178,17 +181,52 @@ const BY_NAME = {
   "calf raises": "standing-calf-raise-machine",
 };
 
-// Small spelling differences in custom exercises: hyphens, spacing and plurals.
-const normalize = (name) =>
-  name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map((w) => (/ss$/.test(w) ? w : w.replace(/s$/, ""))).join(" ");
+// Different ways to write the same thing, applied after plurals are removed.
+const SPELLINGS = [
+  [/\b(push|pull|chin|sit|step) up\b/g, "$1up"],
+  [/\b(push|pull) down\b/g, "$1down"],
+  [/\bdead lift\b/g, "deadlift"],
+  [/\bskullcrusher\b/g, "skull crusher"],
+  [/\bdb\b/g, "dumbbell"],
+  [/\bbb\b/g, "barbell"],
+  [/\bkb\b/g, "kettlebell"],
+  [/\brdl\b/g, "romanian deadlift"],
+  [/\bohp\b/g, "overhead press"],
+];
 
-const LOOKUP = new Map([
-  ...Object.entries(DEMOS).map(([id, demo]) => [normalize(demo.title), id]),
-  ...Object.entries(BY_NAME).map(([name, id]) => [normalize(name), id]),
-]);
+// Lower case, no punctuation or plurals, one spelling: "Push-Ups" -> "pushup".
+export function simplify(name) {
+  const words = name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+    .split(" ").map((w) => (/ss$/.test(w) ? w : w.replace(/s$/, ""))).join(" ");
+  return SPELLINGS.reduce((text, [from, to]) => text.replace(from, to), words);
+}
+
+// Word order doesn't matter: "bench press dumbbell" is "dumbbell bench press".
+const toKey = (name) => simplify(name).split(" ").sort().join(" ");
+
+const titleCase = (name) => name.replace(/(^|[\s-])[a-z]/g, (c) => c.toUpperCase());
+
+// Every exercise with a demo: { id, name, names, title, muscles, mistakes }.
+// `name` is what the app calls it, `names` are other things people type.
+export const DEMO_LIBRARY = [
+  ...Object.entries(DEMOS).map(([id, demo]) => {
+    const names = Object.keys(BY_NAME).filter((name) => BY_NAME[name] === id).map(titleCase);
+    return { id, name: names[0], names: names.slice(1), ...demo };
+  }),
+  ...Object.entries(EXTRA_DEMOS).map(([id, demo]) => ({ id, names: [], ...demo })),
+];
+
+const LOOKUP = new Map(
+  DEMO_LIBRARY.flatMap((demo) => [demo.title, ...demo.names, demo.name].map((name) => [toKey(name), demo])),
+);
 
 // The 3D demo for an exercise name, or null if there isn't one.
 export function getExerciseDemo(name) {
-  const id = LOOKUP.get(normalize(name));
-  return id ? { id, ...DEMOS[id] } : null;
+  return LOOKUP.get(toKey(name)) ?? null;
+}
+
+// True when two names mean the same exercise, such as "Pushups" and "Push-Up".
+export function isSameExercise(a, b) {
+  const demo = getExerciseDemo(a);
+  return demo ? demo === getExerciseDemo(b) : toKey(a) === toKey(b);
 }

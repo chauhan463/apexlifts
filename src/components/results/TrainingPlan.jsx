@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { DAYS } from "../../constants";
 import { loadPlan, savePlan } from "../../utils/trainingPlan";
+import LoadError from "../LoadError";
 import styles from "./TrainingPlan.module.css";
 
 // Static training templates by goal
@@ -69,18 +70,24 @@ export default function TrainingPlan({ form, results, userId }) {
   const [loading, setLoading]           = useState(true);
   const [selectedDays, setSelectedDays] = useState([]);
   const [plan, setPlan]                 = useState(null);
+  const [loadFailed, setLoadFailed]     = useState(false);
+  const [attempt, setAttempt]           = useState(0);
   const [editing, setEditing]           = useState(false); // changing the days of an existing plan
 
   useEffect(() => {
     let cancelled = false;
+    setLoadFailed(false);
     loadPlan(userId, form.goal).then((p) => {
       if (cancelled) return;
       setSelectedDays(p?.selectedDays || []);
       setPlan(p?.sessions || null);
       setLoading(false);
+    }).catch((e) => {
+      console.error(e);
+      if (!cancelled) setLoadFailed(true);
     });
     return () => { cancelled = true; };
-  }, [userId, form.goal]);
+  }, [userId, form.goal, attempt]);
 
   const toggleDay = (d) =>
     setSelectedDays((ds) =>
@@ -101,6 +108,8 @@ export default function TrainingPlan({ form, results, userId }) {
     setEditing(false);
     await savePlan(userId, { goal: form.goal, selectedDays: ordered, sessions });
   };
+
+  if (loadFailed) return <LoadError what="your training plan" onRetry={() => setAttempt((n) => n + 1)} />;
 
   if (loading) {
     return (

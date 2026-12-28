@@ -22,6 +22,7 @@ export default function ExerciseSets({
 
   return (
     <div className={styles.exBody}>
+      {ex.custom && <ShowMeHow name={ex.name} gender={gender} />}
       {last && (
         <div className={styles.hint}>
           <p>
@@ -78,13 +79,13 @@ export default function ExerciseSets({
       <div className={styles.setActions}>
         <button type="button" className={styles.setBtn} onClick={onAddSet}>+ Add set</button>
         <button type="button" className={styles.setBtn} aria-expanded={details} onClick={() => setDetails(!details)}>
-          {details ? "Hide details" : "Details and demo"}
+          {details ? "Hide details" : ex.custom ? "Details" : "Details and demo"}
         </button>
       </div>
 
       {details && (
         <div className={styles.details}>
-          <ShowMeHow name={ex.name} gender={gender} />
+          {!ex.custom && <ShowMeHow name={ex.name} gender={gender} />}
           <dl>
             {!ex.custom && <div><dt>Target</dt><dd>{ex.target}</dd></div>}
             {lastLog && (

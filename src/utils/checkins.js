@@ -20,6 +20,7 @@ function rowToEntry(row) {
   };
 }
 
+// Newest first. Throws when they couldn't be loaded.
 export async function loadCheckins(userId) {
   if (isLocalUser(userId)) {
     try {
@@ -35,7 +36,7 @@ export async function loadCheckins(userId) {
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(12);
-  if (error) { console.error("loadCheckins:", error.message); return []; }
+  if (error) throw new Error(`loadCheckins: ${error.message}`);
   return data.map(rowToEntry);
 }
 

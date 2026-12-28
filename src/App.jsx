@@ -16,13 +16,14 @@ import ResetPassword   from "./components/ResetPassword";
 import Intro           from "./components/Intro";
 import Dashboard       from "./components/Dashboard";
 import Progress        from "./components/Progress";
+import LoadError       from "./components/LoadError";
 import WorkoutLog      from "./components/WorkoutLog";
 import StepGoal        from "./components/steps/Step3Goal";
 import StepBody        from "./components/steps/Step1Body";
 import StepLifestyle   from "./components/steps/Step2Lifestyle";
 import Results         from "./components/results/Results";
 
-import { calculateAll, calcMacros } from "./utils/calculations";
+import { calculateAll, applyCalorieLimit } from "./utils/calculations";
 
 import "./styles/global.css";
 import styles from "./App.module.css";
@@ -103,6 +104,8 @@ export default function App() {
   });
   const [profile,        setProfile]        = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [profileFailed,  setProfileFailed]  = useState(false);
+  const [loadAttempt,    setLoadAttempt]    = useState(0);
   const [planTab,        setPlanTab]        = useState(undefined);
   const [isNewPlan,      setIsNewPlan]      = useState(false); // just finished the questions
 
@@ -111,6 +114,7 @@ export default function App() {
     if (isDemo) return; // handled synchronously in handleTryDemo
     let cancelled = false;
     setProfileLoading(true);
+    setProfileFailed(false);
     (async () => {
       let loaded = await loadProfile(activeUserId);
 
@@ -126,15 +130,22 @@ export default function App() {
       }
 
       if (cancelled) return;
+      // Targets saved by older versions may be lower than we now allow.
+      if (loaded) loaded = { ...loaded, results: applyCalorieLimit(loaded.form, loaded.results) };
       setProfile(loaded);
       if (loaded) {
         setForm(loaded.form);
         setResults(loaded.results);
       }
       setProfileLoading(false);
-    })();
+    })().catch((e) => {
+      console.error(e);
+      if (cancelled) return;
+      setProfileFailed(true);
+      setProfileLoading(false);
+    });
     return () => { cancelled = true; };
-  }, [activeUserId, realUserId, isDemo, showToast]);
+  }, [activeUserId, realUserId, isDemo, showToast, loadAttempt]);
 
   // Start each screen at the top instead of wherever the last one was scrolled.
   useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [step]);
@@ -173,20 +184,15 @@ export default function App() {
     }, 350);
   };
 
-  const handleApplyRecalibration = (realTDEE, adjustedTarget) => {
-    setResults((prev) => {
-      const updated = {
-        ...prev,
-        tdee: realTDEE,
-        targetCals: adjustedTarget,
-        ...calcMacros(adjustedTarget, prev.wKg, form.goal),
-      };
-      const updatedProfile = { form, results: updated, savedAt: Date.now() };
-      setProfile(updatedProfile);
-      saveProfile(activeUserId, updatedProfile);
-      return updated;
-    });
-    showToast("Calorie target updated ✓");
+  // Stores the new weight too, so the next check-in measures from this one.
+  const handleApplyRecalibration = (newWeight, updated) => {
+    const nextForm = { ...profile.form, weightVal: String(newWeight) };
+    const updatedProfile = { form: nextForm, results: updated, savedAt: Date.now() };
+    setForm(nextForm);
+    setResults(updated);
+    setProfile(updatedProfile);
+    saveProfile(activeUserId, updatedProfile).then((saved) =>
+      showToast(saved ? "Calorie target updated ✓" : "Couldn't save your new target. Check your connection."));
   };
 
   const handleTryDemo = async () => {
@@ -204,6 +210,7 @@ export default function App() {
     setForm(seed.profile.form);
     setResults(seed.profile.results);
     setProfileLoading(false);
+    setProfileFailed(false);
     setShowAuth(false);
     setStep(0);
     showToast("Live Demo loaded — 6 weeks of data ready ⚡");
@@ -347,6 +354,8 @@ export default function App() {
         {step === 0 && (
           profileLoading ? (
             <p className={styles.loadingNote}>Loading your dashboard…</p>
+          ) : profileFailed ? (
+            <LoadError what="your plan" onRetry={() => setLoadAttempt((n) => n + 1)} />
           ) : profile ? (
             <Dashboard
               profile={profile}
@@ -391,11 +400,12 @@ export default function App() {
           />
         )}
 
-        {step === 4 && results && (
+        {step === 4 && results && profile && (
           <Results
             key={`${planTab}-${isNewPlan}`}
             form={form}
             results={results}
+            weighedAt={profile.savedAt}
             userId={activeUserId}
             isGuest={isGuest}
             isDemo={isDemo}

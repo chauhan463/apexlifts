@@ -4,6 +4,7 @@ import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
 import { loadCheckins } from "../utils/checkins";
 import { getAllRecords, formatNumber } from "../utils/strength";
 import { countDoneSets } from "../utils/muscleMap";
+import LoadError from "./LoadError";
 import MuscleMap from "./MuscleMap";
 import styles from "./Progress.module.css";
 
@@ -140,18 +141,32 @@ function BodyWeight({ checkins, onCheckIn }) {
 export default function Progress({ profile, userId, onLogWorkout, onCheckIn }) {
   const { goal, weightUnit } = profile.form;
   const [data, setData] = useState(null); // { plan, logs, checkins } once loaded
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadFailed(false);
     Promise.all([
       loadPlan(userId, goal),
       loadWorkoutLogs(userId, weightUnit),
       loadCheckins(userId),
     ]).then(([plan, logs, checkins]) => {
       if (!cancelled) setData({ plan, logs, checkins });
+    }).catch((e) => {
+      console.error(e);
+      if (!cancelled) setLoadFailed(true);
     });
     return () => { cancelled = true; };
-  }, [userId, goal, weightUnit]);
+  }, [userId, goal, weightUnit, attempt]);
+
+  if (loadFailed) {
+    return (
+      <div className={styles.wrap}>
+        <LoadError what="your progress" onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    );
+  }
 
   if (!data) {
     return (
