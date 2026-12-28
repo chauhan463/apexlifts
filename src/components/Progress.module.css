@@ -1,0 +1,132 @@
+.wrap {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: fadeUp 0.4s ease both;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  letter-spacing: -0.02em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.card { max-width: none; }
+
+.note {
+  font-size: 0.86rem;
+  color: var(--muted2);
+}
+.note strong { color: var(--text); }
+
+.muted { color: var(--muted2); }
+
+.workouts {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workouts li { display: flex; flex-direction: column; gap: 2px; font-size: 0.88rem; }
+.workouts .muted { font-size: 0.8rem; }
+
+.sparkWrap {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 10px 12px 6px;
+  margin-bottom: 14px;
+}
+
+.sparkHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+  margin-bottom: 4px;
+}
+
+.sparkLabel { color: var(--muted2); font-weight: 500; }
+.sparkDelta { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.sparkSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.sparkLine {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawLine 0.9s var(--ease-out) 0.25s forwards;
+}
+
+.sparkArea {
+  opacity: 0;
+  animation: fadeIn 0.7s ease 0.45s forwards;
+}
+
+.sparkDot {
+  opacity: 0;
+  animation: fadeIn 0.35s ease 0.65s forwards;
+}
+
+.sparkDotLast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tickPop 0.45s var(--ease-spring) 0.95s both;
+  filter: drop-shadow(0 0 6px rgba(255, 92, 0, 0.75));
+}
+
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+.records th, .records td {
+  padding: 9px 0 9px 10px;
+  text-align: right;
+  font-weight: 500;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.records th:first-child { padding-left: 0; text-align: left; }
+.records thead th { padding-top: 0; font-size: 0.76rem; color: var(--muted2); }
+.records td { white-space: nowrap; }
+.records tbody tr:last-child > * { border-bottom: none; }
+.records + button { margin-top: 12px; }
+
+@media (max-width: 780px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .card { padding: 20px 16px; }
+}
+
+/* Defined here because CSS modules can't see the shared ones in global.css */
+@keyframes drawLine { to { stroke-dashoffset: 0; } }
+@keyframes fadeIn { to { opacity: 1; } }
+@keyframes tickPop {
+  0%   { transform: scale(0.82); }
+  55%  { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}

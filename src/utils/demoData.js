@@ -149,14 +149,5 @@ export function buildDemoSeed() {
   // Sort newest first
   workoutLogs.sort((a, b) => (a.date < b.date ? 1 : -1));
 
-  // Sample daily macro adherence snapshot for demo Dashboard
-  const demoTodayNutrition = {
-    calories: Math.round(results.targetCals * 0.78),
-    proteinG: Math.round(results.proteinG * 0.82),
-    carbG: Math.round(results.carbG * 0.74),
-    fatG: Math.round(results.fatG * 0.79),
-    adherencePct: 86,
-  };
-
-  return { profile, plan, checkins, workoutLogs, demoTodayNutrition };
+  return { profile, plan, checkins, workoutLogs };
 }

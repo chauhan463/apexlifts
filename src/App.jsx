@@ -14,6 +14,7 @@ import Auth            from "./components/Auth";
 import ResetPassword   from "./components/ResetPassword";
 import Intro           from "./components/Intro";
 import Dashboard       from "./components/Dashboard";
+import Progress        from "./components/Progress";
 import WorkoutLog      from "./components/WorkoutLog";
 import StepGoal        from "./components/steps/Step3Goal";
 import StepBody        from "./components/steps/Step1Body";
@@ -51,7 +52,6 @@ export default function App() {
 
   // ── Demo / Guest modes ──
   const [isDemo,           setIsDemo]           = useState(false);
-  const [demoNutrition,    setDemoNutrition]    = useState(null);
 
   // ── UI feedback ──
   const [toast,            setToast]            = useState("");
@@ -75,7 +75,6 @@ export default function App() {
         setShowAuth(false);
         setAuthReason("");
         setIsDemo(false);
-        setDemoNutrition(null);
       }
     });
     return () => subscription.unsubscribe();
@@ -194,7 +193,6 @@ export default function App() {
     void savePlan; void saveWorkoutLog; void saveCheckin;
 
     setIsDemo(true);
-    setDemoNutrition(seed.demoTodayNutrition);
     setProfile(seed.profile);
     setForm(seed.profile.form);
     setResults(seed.profile.results);
@@ -206,7 +204,6 @@ export default function App() {
 
   const handleExitDemo = () => {
     setIsDemo(false);
-    setDemoNutrition(null);
     setProfile(null);
     setResults(null);
     setForm(INITIAL_FORM);
@@ -243,6 +240,7 @@ export default function App() {
     setShowAuth(false);
     if (navId === "home") { setStep(0); return; }
     if (navId === "workout") { setStep(profile ? 5 : 0); return; }
+    if (navId === "progress") { setStep(profile ? 6 : 0); return; }
     if (navId === "blueprint") {
       if (profile) handleViewBlueprint();
       else setStep(0);
@@ -273,12 +271,11 @@ export default function App() {
     setResults(null);
     setProfile(null);
     setIsDemo(false);
-    setDemoNutrition(null);
     setError("");
     showToast("Signed out");
   };
 
-  const activeNav = step === 5 ? "workout" : step === 4 ? "blueprint" : "home";
+  const activeNav = step === 6 ? "progress" : step === 5 ? "workout" : step === 4 ? "blueprint" : "home";
 
   if (authLoading) {
     return (
@@ -348,13 +345,11 @@ export default function App() {
               userId={activeUserId}
               isDemo={isDemo}
               isGuest={isGuest}
-              demoNutrition={demoNutrition}
               onViewBlueprint={handleViewBlueprint}
               onEditStats={handleEditStats}
-              onStartOver={() => setConfirmResetOpen(true)}
+              onViewProgress={() => setStep(6)}
               onLogWorkout={() => setStep(5)}
               onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
-              onExitDemo={handleExitDemo}
             />
           ) : (
             <Intro
@@ -407,6 +402,15 @@ export default function App() {
 
         {step === 5 && profile && (
           <WorkoutLog profile={profile} userId={activeUserId} onBack={() => setStep(0)} />
+        )}
+
+        {step === 6 && profile && (
+          <Progress
+            profile={profile}
+            userId={activeUserId}
+            onLogWorkout={() => setStep(5)}
+            onCheckIn={() => handleViewBlueprint("Tools")}
+          />
         )}
       </main>
 

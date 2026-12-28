@@ -15,7 +15,7 @@ Asks what you're training for before collecting your stats — so every number y
 Uses the Mifflin-St Jeor equation (or Katch-McArdle if you know your body fat %) with separate multipliers for job activity, training frequency, and daily steps. Most apps bundle these together — this one doesn't.
 
 **3. A dashboard, not just a one-off result**
-Finish the wizard once and every time you reopen the app you land on a dashboard — today's workout, today's calorie/protein target, and your recent progress — instead of redoing the calculator.
+Finish the wizard once and every time you reopen the app you land on a dashboard — today's workout, a line on your last 7 days, and your calorie/protein targets — instead of redoing the calculator.
 
 **4. Research-backed training splits**
 Pick your available days and get a weekly split chosen to hit each muscle group ≥2×/week wherever the day count allows (Upper/Lower, Full Body, Push/Pull/Legs — frequency drives hypertrophy more than volume alone, per Schoenfeld et al. 2016), not a generic body-part split.
@@ -86,7 +86,8 @@ npm run dev
 ```
 src/
 ├── components/
-│   ├── Dashboard.jsx             # Returning-user home — today's workout, target, recent progress
+│   ├── Dashboard.jsx             # Returning-user home — today's workout, last 7 days, targets
+│   ├── Progress.jsx              # Body map, personal records, body weight, recent workouts
 │   ├── WorkoutLog.jsx            # Sets/reps/weight logger for today's session
 │   ├── Intro.jsx                 # First-time landing screen
 │   ├── steps/

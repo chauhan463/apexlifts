@@ -114,13 +114,15 @@ export function countDoneSets(exercises) {
   }));
 }
 
-// Exercises from the six days before `iso`. With today added, that's 7 days.
-export function exercisesFromPastWeek(logs, iso) {
+// Logs from the six days before `iso`. With today added, that's 7 days.
+export function logsFromPastWeek(logs, iso) {
   const [y, m, d] = iso.split("-").map(Number);
   const start = todayISO(new Date(y, m - 1, d - 6));
-  return logs
-    .filter((log) => log.date >= start && log.date < iso)
-    .flatMap((log) => log.exercises || []);
+  return logs.filter((log) => log.date >= start && log.date < iso);
+}
+
+export function exercisesFromPastWeek(logs, iso) {
+  return logsFromPastWeek(logs, iso).flatMap((log) => log.exercises || []);
 }
 
 // Sets needed for the medium and strong shades. Around 10 weekly sets per
