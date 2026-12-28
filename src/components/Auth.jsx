@@ -18,14 +18,14 @@ export default function Auth({ onBack, reason }) {
     if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
 
     if (!isSupabaseConfigured || !supabase) {
-      setError("Cloud sync is not configured in this environment. Use Try Live Demo or continue as guest.");
+      setError("Sign-in isn't available right now. You can keep using the app without an account.");
       return;
     }
 
     setLoading(true);
     const { data, error: authError } =
       mode === "signup"
-        ? await supabase.auth.signUp({ email, password })
+        ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
         : await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
 
@@ -45,7 +45,7 @@ export default function Auth({ onBack, reason }) {
     if (!email) { setError("Enter your email first."); return; }
 
     if (!isSupabaseConfigured || !supabase) {
-      setError("Cloud sync is not configured in this environment.");
+      setError("Sign-in isn't available right now.");
       return;
     }
 

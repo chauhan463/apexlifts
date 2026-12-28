@@ -39,14 +39,17 @@ export async function loadCheckins(userId) {
   return data.map(rowToEntry);
 }
 
+// Returns true once saved.
 export async function saveCheckin(userId, entry) {
   if (isLocalUser(userId)) {
     try {
       const existing = await loadCheckins(userId);
       const next = [{ id: `local-${Date.now()}`, ...entry }, ...existing].slice(0, 12);
       localStorage.setItem(localKey(userId), JSON.stringify(next));
-    } catch { /* storage unavailable */ }
-    return;
+      return true;
+    } catch {
+      return false;
+    }
   }
   const { error } = await supabase.from("checkins").insert({
     user_id: userId,
@@ -59,4 +62,5 @@ export async function saveCheckin(userId, entry) {
     tdee_diff: entry.tdeeDiff,
   });
   if (error) console.error("saveCheckin:", error.message);
+  return !error;
 }

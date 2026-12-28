@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase, isSupabaseConfigured } from "./lib/supabaseClient";
 import { loadProfile, saveProfile, deleteProfile } from "./utils/profile";
+import { moveGuestData } from "./utils/moveGuestData";
 import { savePlan } from "./utils/trainingPlan";
 import { saveWorkoutLog } from "./utils/workoutLog";
 import { saveCheckin } from "./utils/checkins";
@@ -115,12 +116,12 @@ export default function App() {
 
       // If user just signed in and had created a guest plan beforehand, migrate it seamlessly.
       if (realUserId && !loaded) {
-        const guestPlan = await loadProfile(GUEST_USER_ID);
-        if (guestPlan) {
-          await saveProfile(realUserId, guestPlan);
-          await deleteProfile(GUEST_USER_ID);
-          loaded = guestPlan;
-          showToast("Your plan was saved to your account ✓");
+        const moved = await moveGuestData(realUserId);
+        if (moved) {
+          loaded = moved.profile;
+          if (!cancelled) {
+            showToast(moved.ok ? "Your plan and workouts are in your account ✓" : "Some data couldn't be saved. Reload to try again.");
+          }
         }
       }
 

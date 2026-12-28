@@ -39,13 +39,16 @@ export async function loadPlan(userId, goal) {
   };
 }
 
+// Returns true once saved.
 export async function savePlan(userId, { goal, selectedDays, sessions }) {
   const payload = { goal, selectedDays, sessions, builtAt: Date.now() };
   if (isLocalUser(userId)) {
     try {
       localStorage.setItem(localKey(userId), JSON.stringify(payload));
-    } catch { /* storage unavailable */ }
-    return;
+      return true;
+    } catch {
+      return false;
+    }
   }
   const { error } = await supabase.from("training_plans").upsert({
     user_id: userId,
@@ -55,6 +58,7 @@ export async function savePlan(userId, { goal, selectedDays, sessions }) {
     built_at: new Date(payload.builtAt).toISOString(),
   });
   if (error) console.error("savePlan:", error.message);
+  return !error;
 }
 
 export function getTodaysSession(plan, todayLabel = getTodayLabel()) {

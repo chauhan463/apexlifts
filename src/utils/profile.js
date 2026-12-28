@@ -26,12 +26,21 @@ export async function loadProfile(userId) {
   return { form: data.form, results: data.results, savedAt: new Date(data.saved_at).getTime() };
 }
 
+// True only when the account definitely has no profile, not when the check failed.
+export async function isAccountEmpty(userId) {
+  const { data, error } = await supabase.from("profiles").select("user_id").eq("user_id", userId).maybeSingle();
+  return !error && !data;
+}
+
+// Returns true once saved.
 export async function saveProfile(userId, profile) {
   if (isLocalUser(userId)) {
     try {
       localStorage.setItem(localKey(userId), JSON.stringify(profile));
-    } catch { /* storage unavailable */ }
-    return;
+      return true;
+    } catch {
+      return false;
+    }
   }
   const { error } = await supabase.from("profiles").upsert({
     user_id: userId,
@@ -40,6 +49,7 @@ export async function saveProfile(userId, profile) {
     saved_at: new Date(profile.savedAt).toISOString(),
   });
   if (error) console.error("saveProfile:", error.message);
+  return !error;
 }
 
 export async function deleteProfile(userId) {
