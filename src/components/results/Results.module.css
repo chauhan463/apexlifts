@@ -19,6 +19,18 @@
   line-height: 1.2;
 }
 
+.back {
+  min-height: 44px;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--muted2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.back:hover { color: var(--text); }
+.back + .heading { margin-bottom: 12px; }
+
 .goal { font-size: 0.88rem; color: var(--muted2); }
 
 .settingsBtn,

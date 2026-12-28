@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useRoute } from "./hooks/useRoute";
 import { supabase, isSupabaseConfigured } from "./lib/supabaseClient";
 import { loadProfile, saveProfile, deleteProfile } from "./utils/profile";
 import { moveGuestData } from "./utils/moveGuestData";
@@ -18,10 +19,11 @@ import Dashboard       from "./components/Dashboard";
 import Progress        from "./components/Progress";
 import LoadError       from "./components/LoadError";
 import WorkoutLog      from "./components/WorkoutLog";
+import BodyFatPage     from "./components/BodyFatPage";
 import StepGoal        from "./components/steps/Step3Goal";
 import StepBody        from "./components/steps/Step1Body";
 import StepLifestyle   from "./components/steps/Step2Lifestyle";
-import Results         from "./components/results/Results";
+import Results, { PLAN_TABS } from "./components/results/Results";
 
 import { calculateAll, applyCalorieLimit } from "./utils/calculations";
 
@@ -29,6 +31,7 @@ import "./styles/global.css";
 import styles from "./App.module.css";
 
 const SESSION_KEY = "apexlifts_session";
+const DEMO_KEY = "apexlifts_demo_open"; // set while the demo is open in this browser tab
 
 const INITIAL_FORM = {
   name: "", age: "", gender: "Male", bodyFat: "",
@@ -44,17 +47,52 @@ const INITIAL_FORM = {
 };
 
 const STEP_NAMES = { 1: "Your Goal", 2: "Your Body", 3: "Your Lifestyle" };
+const STEP_PAGES = { 1: "goal", 2: "body", 3: "lifestyle" };
+const STEPS = { goal: 1, body: 2, lifestyle: 3 };
+
+const TITLES = {
+  goal: "Your goal", body: "Your body", lifestyle: "Your lifestyle",
+  workout: "Workout", progress: "Progress", "body-fat": "Body fat estimate", "sign-in": "Sign in",
+  plan: "Training plan", "plan-overview": "Your numbers", "plan-nutrition": "Nutrition", "plan-tools": "Tools",
+};
+const HOME_TITLE = document.title;
+
+const isPlanPage = (page) => page in PLAN_TABS;
+const needsProfile = (page) => isPlanPage(page) || ["workout", "progress", "body-fat"].includes(page);
+
+// Questions someone started but didn't finish
+function readSavedSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+    if (s?.step >= 1 && s?.step <= 3 && s?.form) return s;
+  } catch { /* storage unavailable */ }
+  return null;
+}
+
+// The demo's profile, if the demo was open when the page was refreshed
+function readOpenDemo() {
+  try {
+    if (!sessionStorage.getItem(DEMO_KEY)) return null;
+    return JSON.parse(localStorage.getItem(`apexlifts_profile_${DEMO_USER_ID}`));
+  } catch {
+    return null;
+  }
+}
 
 export default function App() {
+  const { page, from, go } = useRoute();
+  const pageRef = useRef(page);
+  pageRef.current = page;
+
   // ── Auth ──
   const [session,          setSession]          = useState(null);
   const [authLoading,      setAuthLoading]      = useState(isSupabaseConfigured);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
-  const [showAuth,         setShowAuth]         = useState(false);
   const [authReason,       setAuthReason]       = useState("");
 
   // ── Demo / Guest modes ──
-  const [isDemo,           setIsDemo]           = useState(false);
+  const [openDemo]                              = useState(readOpenDemo);
+  const [isDemo,           setIsDemo]           = useState(!!openDemo);
 
   // ── UI feedback ──
   const [toast,            setToast]            = useState("");
@@ -75,7 +113,6 @@ export default function App() {
       setSession(newSession);
       if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
       if (event === "SIGNED_IN" && newSession) {
-        setShowAuth(false);
         setAuthReason("");
         setIsDemo(false);
       }
@@ -88,33 +125,25 @@ export default function App() {
   const isGuest = !realUserId && !isDemo;
 
   // ── App state ──
-  const [step,         setStep]         = useState(0);
-  const [form,         setForm]         = useState(INITIAL_FORM);
-  const [results,      setResults]      = useState(null);
+  // Refreshing in the middle of the questions carries on with the same answers.
+  const [restored]                      = useState(() => (page in STEPS ? readSavedSession() : null));
+  const [savedSession, setSavedSession] = useState(() => (page in STEPS ? null : readSavedSession()));
+  const hasTyped = useRef(!!restored);
+  const [form,         setForm]         = useState(restored?.form ?? openDemo?.form ?? INITIAL_FORM);
   const [loading,      setLoading]      = useState(false);
   const [error,        setError]        = useState("");
-  const [savedSession, setSavedSession] = useState(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (raw) {
-        const s = JSON.parse(raw);
-        if (s?.step >= 1 && s?.step <= 3 && s?.form) return s;
-      }
-    } catch { /* storage unavailable */ }
-    return null;
-  });
-  const [profile,        setProfile]        = useState(null);
-  const [profileLoading, setProfileLoading] = useState(true);
+  const [profile,        setProfile]        = useState(openDemo);
+  const [loadedFor,      setLoadedFor]      = useState(openDemo ? DEMO_USER_ID : null); // whose profile this is
+  const profileLoading = loadedFor !== activeUserId;
   const [profileFailed,  setProfileFailed]  = useState(false);
   const [loadAttempt,    setLoadAttempt]    = useState(0);
-  const [planTab,        setPlanTab]        = useState(undefined);
   const [isNewPlan,      setIsNewPlan]      = useState(false); // just finished the questions
 
   // Load profile whenever active account/mode changes (including guest localStorage or signed-in Supabase).
   useEffect(() => {
-    if (isDemo) return; // handled synchronously in handleTryDemo
+    if (isDemo || authLoading) return; // the demo is loaded in handleTryDemo
     let cancelled = false;
-    setProfileLoading(true);
+    setLoadedFor(null);
     setProfileFailed(false);
     (async () => {
       let loaded = await loadProfile(activeUserId);
@@ -134,34 +163,60 @@ export default function App() {
       // Targets saved by older versions may be lower than we now allow.
       if (loaded) loaded = { ...loaded, results: applyCalorieLimit(loaded.form, loaded.results) };
       setProfile(loaded);
-      if (loaded) {
-        setForm(loaded.form);
-        setResults(loaded.results);
-      }
-      setProfileLoading(false);
+      // Don't replace answers that are being typed.
+      if (loaded && !(hasTyped.current && pageRef.current in STEPS)) setForm(loaded.form);
+      setLoadedFor(activeUserId);
     })().catch((e) => {
       console.error(e);
       if (cancelled) return;
       setProfileFailed(true);
-      setProfileLoading(false);
+      setLoadedFor(activeUserId);
     });
     return () => { cancelled = true; };
-  }, [activeUserId, realUserId, isDemo, showToast, loadAttempt]);
+  }, [activeUserId, realUserId, isDemo, authLoading, showToast, loadAttempt]);
+
+  // Lets a refresh stay in the demo.
+  useEffect(() => {
+    try {
+      if (isDemo) sessionStorage.setItem(DEMO_KEY, "1");
+      else sessionStorage.removeItem(DEMO_KEY);
+    } catch { /* storage unavailable */ }
+  }, [isDemo]);
+
+  // Leave addresses that can't be shown, such as a plan link without a plan.
+  useEffect(() => {
+    if (authLoading) return; // the address may still hold a sign-in link's code
+    const redirect = (to) => go(to, { replace: true });
+    if (!page) redirect("home");
+    else if (page === "sign-in") { if (realUserId) redirect(from ?? "home"); }
+    else if (profileLoading || profileFailed) return;
+    else if (needsProfile(page) && !profile) redirect("home");
+    else if (["body", "lifestyle"].includes(page) && !form.goal) redirect("goal");
+    else if (page === "lifestyle" && !(form.age && form.heightVal && form.weightVal)) redirect("body");
+  }, [authLoading, page, from, go, realUserId, profileLoading, profileFailed, profile, form]);
 
   // Start each screen at the top instead of wherever the last one was scrolled.
-  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [step]);
+  // Plan tabs share a screen, so they stay where they are.
+  const screen = isPlanPage(page) ? "plan" : page;
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [screen]);
+
+  useEffect(() => { document.title = TITLES[page] ? `${TITLES[page]} · Apex.Lifts` : HOME_TITLE; }, [page]);
 
   // Persist the in-progress wizard session locally
+  const step = STEPS[page] ?? 0;
   useEffect(() => {
-    if (step < 1 || step > 3) return;
+    if (!step || !form.goal) return; // nothing answered yet
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify({ form, step }));
     } catch { /* storage unavailable */ }
   }, [form, step]);
 
-  const updateForm = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const updateForm = (key, value) => {
+    hasTyped.current = true;
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
-  const progress = step === 0 ? 0 : step >= 4 ? 100 : (step / 3) * 100;
+  const progress = step ? (step / 3) * 100 : ["home", "sign-in"].includes(page) ? 0 : 100;
 
   const handleCalculate = () => {
     setError("");
@@ -176,12 +231,11 @@ export default function App() {
           setLoading(false);
           return;
         }
-        setResults(calc);
         setProfile(newProfile);
+        hasTyped.current = false;
         localStorage.removeItem(SESSION_KEY);
-        setPlanTab(undefined);
         setIsNewPlan(true);
-        setStep(4);
+        go("plan-overview", { replace: true });
         showToast(realUserId ? "Plan saved ✓" : saved ? "Your plan is ready ✓" : "This browser can't store your plan, so it will be lost when you close it.");
       } catch {
         setError("Something went wrong — please check your inputs.");
@@ -195,7 +249,6 @@ export default function App() {
     const nextForm = { ...profile.form, weightVal: String(newWeight) };
     const updatedProfile = { form: nextForm, results: updated, savedAt: Date.now() };
     setForm(nextForm);
-    setResults(updated);
     setProfile(updatedProfile);
     saveProfile(activeUserId, updatedProfile).then((saved) =>
       showToast(saved ? "Calorie target updated ✓" : "Couldn't save your new target. Check your connection."));
@@ -204,13 +257,12 @@ export default function App() {
   const handleApplyBodyFat = (percent, body) => {
     const nextForm = { ...profile.form, bodyFat: String(percent), body };
     // After a check-in the target comes from real weigh-ins, which beat any formula, so keep it.
-    const checkedIn = results.tdee !== calculateAll(profile.form).tdee;
-    const nextResults = checkedIn ? results : calculateAll(nextForm);
+    const checkedIn = profile.results.tdee !== calculateAll(profile.form).tdee;
+    const nextResults = checkedIn ? profile.results : calculateAll(nextForm);
     const updated = { ...profile, form: nextForm, results: nextResults }; // savedAt is the last weigh-in
     saveProfile(activeUserId, updated).then((saved) => {
       if (!saved) { showToast("Couldn't save. Check your connection, then try again."); return; }
       setForm(nextForm);
-      setResults(nextResults);
       setProfile(updated);
       showToast(checkedIn
         ? "Saved. Your calories stay the same, as they come from your weigh-ins."
@@ -232,89 +284,77 @@ export default function App() {
     setIsDemo(true);
     setProfile(seed.profile);
     setForm(seed.profile.form);
-    setResults(seed.profile.results);
-    setProfileLoading(false);
+    setLoadedFor(DEMO_USER_ID);
     setProfileFailed(false);
-    setShowAuth(false);
-    setStep(0);
+    go("home");
     showToast("Live Demo loaded — 6 weeks of data ready ⚡");
   };
 
   const handleExitDemo = () => {
     setIsDemo(false);
     setProfile(null);
-    setResults(null);
     setForm(INITIAL_FORM);
-    setStep(0);
+    go("home");
     showToast("Exited demo mode");
   };
 
   const handleConfirmReset = async () => {
     setConfirmResetOpen(false);
     localStorage.removeItem(SESSION_KEY);
-    setResults(null);
     setProfile(null);
     setForm(INITIAL_FORM);
     setError("");
-    setStep(1);
+    go("goal");
     await deleteProfile(activeUserId);
     showToast("Plan reset — let's build your new one");
   };
 
   const handleEditStats = () => {
     if (profile?.form) setForm(profile.form);
-    setStep(1);
+    hasTyped.current = false;
+    go("goal");
   };
 
-  const handleViewPlan = (tab) => {
-    if (!profile) return;
-    setForm(profile.form);
-    setResults(profile.results);
-    setPlanTab(tab);
+  const handleViewPlan = () => {
     setIsNewPlan(false);
-    setStep(4);
+    go("plan");
   };
 
   const handleNavigate = (navId) => {
-    setShowAuth(false);
-    if (navId === "home") { setStep(0); return; }
-    if (navId === "workout") { setStep(profile ? 5 : 0); return; }
-    if (navId === "progress") { setStep(profile ? 6 : 0); return; }
-    if (navId === "plan") {
-      if (profile) handleViewPlan();
-      else setStep(0);
-    }
+    if (navId === "plan" && profile) handleViewPlan();
+    else go(profile ? navId : "home");
   };
 
   const handlePromptAuth = (reason = "") => {
     setAuthReason(reason);
-    setShowAuth(true);
+    go("sign-in");
   };
 
   const handleContinueSaved = () => {
     setForm(savedSession.form);
-    setStep(savedSession.step);
+    hasTyped.current = true;
+    go(STEP_PAGES[savedSession.step]);
     setSavedSession(null);
   };
 
   const handleStartFresh = () => {
     setSavedSession(null);
     localStorage.removeItem(SESSION_KEY);
-    setStep(1);
+    go("goal");
   };
 
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
-    setStep(0);
+    go("home");
     setForm(INITIAL_FORM);
-    setResults(null);
     setProfile(null);
     setIsDemo(false);
     setError("");
     showToast("Signed out");
   };
 
-  const activeNav = step === 6 ? "progress" : step === 5 ? "workout" : step === 4 ? "plan" : "home";
+  const ready = !!profile && !profileLoading && !profileFailed;
+  const activeNav = ["workout", "progress"].includes(page) ? page : isPlanPage(page) || page === "body-fat" ? "plan" : "home";
 
   if (authLoading) {
     return (
@@ -339,14 +379,14 @@ export default function App() {
     );
   }
 
-  if (showAuth && !realUserId) {
+  if (page === "sign-in" && !realUserId) {
     return (
       <div className={styles.app}>
         <Header activeNav={activeNav} onNavigate={handleNavigate} hasProfile={!!profile} isDemo={isDemo} onExitDemo={handleExitDemo} />
         <main className={styles.main}>
           <Auth
             reason={authReason}
-            onBack={() => { setShowAuth(false); setAuthReason(""); }}
+            onBack={() => { setAuthReason(""); if (from) window.history.back(); else go("home", { replace: true }); }}
           />
         </main>
         <Footer />
@@ -371,29 +411,31 @@ export default function App() {
         value={progress}
         step={step}
         stepNames={STEP_NAMES}
-        onSelectStep={(n) => setStep(n)}
+        onSelectStep={(n) => go(STEP_PAGES[n])}
       />
 
       <main className={styles.main}>
-        {step === 0 && (
-          profileLoading ? (
-            <p className={styles.loadingNote}>Loading your dashboard…</p>
-          ) : profileFailed ? (
-            <LoadError what="your plan" onRetry={() => setLoadAttempt((n) => n + 1)} />
-          ) : profile ? (
+        {!step && profileLoading && <p className={styles.loadingNote}>Loading…</p>}
+        {!step && !profileLoading && profileFailed && (
+          <LoadError what="your plan" onRetry={() => setLoadAttempt((n) => n + 1)} />
+        )}
+
+        {page === "home" && !profileLoading && !profileFailed && (
+          profile ? (
             <Dashboard
               profile={profile}
               userId={activeUserId}
               isDemo={isDemo}
               isGuest={isGuest}
               onViewPlan={handleViewPlan}
-              onViewProgress={() => setStep(6)}
-              onLogWorkout={() => setStep(5)}
+              onViewProgress={() => go("progress")}
+              onLogWorkout={() => go("workout")}
+              onApplyRecalibration={handleApplyRecalibration}
               onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
             />
           ) : (
             <Intro
-              onStart={() => setStep(1)}
+              onStart={() => go("goal")}
               onTryDemo={handleTryDemo}
               savedSession={savedSession}
               onContinue={handleContinueSaved}
@@ -402,33 +444,32 @@ export default function App() {
           )
         )}
 
-        {step === 1 && (
+        {page === "goal" && (
           <StepGoal
             form={form} onChange={updateForm}
-            onNext={() => setStep(2)} onBack={() => setStep(0)}
+            onNext={() => go("body")} onBack={() => go("home")}
           />
         )}
 
-        {step === 2 && (
+        {page === "body" && (
           <StepBody
             form={form} onChange={updateForm}
-            onNext={() => setStep(3)} onBack={() => setStep(1)}
+            onNext={() => go("lifestyle")} onBack={() => go("goal")}
           />
         )}
 
-        {step === 3 && (
+        {page === "lifestyle" && (
           <StepLifestyle
             form={form} onChange={updateForm}
-            onSubmit={handleCalculate} onBack={() => setStep(2)}
+            onSubmit={handleCalculate} onBack={() => go("body")}
             loading={loading} error={error}
           />
         )}
 
-        {step === 4 && results && profile && (
+        {isPlanPage(page) && ready && (
           <Results
-            key={`${planTab}-${isNewPlan}`}
-            form={form}
-            results={results}
+            form={profile.form}
+            results={profile.results}
             weighedAt={profile.savedAt}
             userId={activeUserId}
             isGuest={isGuest}
@@ -436,28 +477,37 @@ export default function App() {
             onSaveAccount={() => handlePromptAuth("Create a free account to save your plan & track progress.")}
             onRestart={() => setConfirmResetOpen(true)}
             onApplyRecalibration={handleApplyRecalibration}
-            onApplyBodyFat={handleApplyBodyFat}
+            onEstimateBodyFat={() => go("body-fat")}
             onEditStats={handleEditStats}
-            initialTab={planTab}
+            page={page}
+            onChangePage={(tab) => go(tab, { replace: true })}
             isNew={isNewPlan}
           />
         )}
 
-        {step === 5 && profile && (
-          <WorkoutLog
-            profile={profile}
-            userId={activeUserId}
-            onBack={() => setStep(0)}
-            onBuildPlan={() => handleViewPlan("Training")}
+        {page === "body-fat" && ready && (
+          <BodyFatPage
+            form={profile.form}
+            onUse={handleApplyBodyFat}
+            onBack={() => go("plan-tools")}
           />
         )}
 
-        {step === 6 && profile && (
+        {page === "workout" && ready && (
+          <WorkoutLog
+            profile={profile}
+            userId={activeUserId}
+            onBack={() => go("home")}
+            onBuildPlan={handleViewPlan}
+          />
+        )}
+
+        {page === "progress" && ready && (
           <Progress
             profile={profile}
             userId={activeUserId}
-            onLogWorkout={() => setStep(5)}
-            onCheckIn={() => handleViewPlan("Tools")}
+            onLogWorkout={() => go("workout")}
+            onCheckIn={() => go("plan-tools")}
           />
         )}
       </main>

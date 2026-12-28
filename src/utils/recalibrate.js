@@ -12,19 +12,52 @@ export const dateLabel = (date) =>
 
 const midnight = (date) => new Date(date).setHours(0, 0, 0, 0);
 
+export const daysSince = (date, now = Date.now()) => Math.max(0, Math.round((midnight(now) - midnight(date)) / 86400000));
+
 // The last weigh-in: { kg, days }. Applying a check-in stores its weight and date in the
 // profile. Older versions stored only the date, so a check-in from that day wins.
 export function getLastWeighIn(form, savedAt, history, now = Date.now()) {
   const last = history[0]?.date === dateLabel(savedAt) ? history[0] : null;
   return {
     kg: last ? toKg(last.weightVal, last.unit) : toKg(form.weightVal, form.weightUnit),
-    days: Math.max(0, Math.round((midnight(now) - midnight(savedAt)) / 86400000)),
+    days: daysSince(savedAt, now),
   };
 }
 
 // More than 5 kg, or 1.5 kg a week over longer gaps, is probably a typo.
 export function isUnlikelyChange(changeKg, days) {
   return Math.abs(changeKg) > Math.max(5, (days / 7) * 1.5);
+}
+
+const STALL_DAYS = 14;
+const STALL_MAX_DAYS = 42; // older weigh-ins say little about now
+
+// The date someone's weight stopped moving towards their goal, or null. It needs two
+// weigh-ins at least two weeks apart, with under a third of the change their target should give.
+export function findStall(form, results, last, history, now = Date.now()) {
+  const offset = results.targetCals - results.tdee;
+  if (offset === 0 || !["Lose fat", "Build muscle"].includes(form.goal)) return null;
+  for (const entry of history) {
+    const then = Date.parse(entry.date.replace("Sept", "Sep")); // some browsers write "Sept"
+    const days = daysSince(then, now) - last.days;
+    if (!(days >= STALL_DAYS)) continue;
+    if (days > STALL_MAX_DAYS) return null;
+    const moved = (last.kg - toKg(entry.weightVal, entry.unit)) * Math.sign(offset);
+    return moved < (Math.abs(offset) * days) / KCAL_PER_KG / 3 ? entry.date : null;
+  }
+  return null;
+}
+
+// What a check-in found, in words.
+export function explainCheckIn({ tdeeDiff, capped, updated }) {
+  return [
+    tdeeDiff === 0
+      ? "Our estimate was right, so nothing needs to change."
+      : `Your weight suggests you burn ${Math.abs(tdeeDiff).toLocaleString()} kcal ${tdeeDiff < 0 ? "less" : "more"} a day than we thought.`,
+    capped && `One weigh-in can be off, so we change your numbers by at most ${MAX_STEP} kcal at a time.`,
+    updated.calorieLimit === "underweight" && "You're below the healthy weight range for your height, so this holds your weight.",
+    updated.calorieLimit === "minimum" && "We've stopped at your lowest safe target.",
+  ].filter(Boolean).join(" ");
 }
 
 // Works out what someone really burns from their weight change since the last

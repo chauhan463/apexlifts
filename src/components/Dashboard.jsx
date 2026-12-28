@@ -4,6 +4,7 @@ import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
 import { ADULT_AGE } from "../utils/calculations";
 import { MUSCLES, MUSCLE_LABELS, getMuscleSets, countDoneSets, logsFromPastWeek } from "../utils/muscleMap";
 import { loadFood, deleteFood, saveFood } from "../utils/nutrition";
+import CheckInBanner from "./CheckInBanner";
 import QuickLog from "./QuickLog";
 import FoodToday from "./FoodToday";
 import ShareWorkout from "./ShareWorkout";
@@ -54,6 +55,7 @@ export default function Dashboard({
   onLogWorkout,
   onSaveAccount,
   onViewProgress,
+  onApplyRecalibration,
 }) {
   const { form, results } = profile;
 
@@ -146,6 +148,15 @@ export default function Dashboard({
         <h1 className={styles.greet}>{form.name ? `Hey ${form.name} 👋` : "Welcome back 👋"}</h1>
       </div>
 
+      <CheckInBanner
+        key={userId}
+        form={form}
+        results={results}
+        weighedAt={profile.savedAt}
+        userId={userId}
+        onApply={onApplyRecalibration}
+      />
+
       <QuickLog
         userId={userId}
         unit={form.weightUnit}
@@ -167,7 +178,7 @@ export default function Dashboard({
             {!plan && !todaysSession && (
               <div className={styles.empty}>
                 <p>You haven&apos;t built a training plan yet.</p>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => onViewPlan("Training")}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => onViewPlan()}>
                   Build my plan
                 </button>
               </div>

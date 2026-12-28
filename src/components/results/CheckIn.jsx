@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
-import { toKg } from "../../utils/calculations";
-import { loadCheckins, saveCheckin } from "../../utils/checkins";
-import { recalibrate, getLastWeighIn, isUnlikelyChange, dateLabel, MIN_DAYS, MAX_STEP } from "../../utils/recalibrate";
+import { useState } from "react";
+import { fromKg } from "../../utils/calculations";
+import { explainCheckIn, dateLabel, MIN_DAYS } from "../../utils/recalibrate";
+import { useCheckIn } from "../../hooks/useCheckIn";
 import LoadError from "../LoadError";
 import styles from "./CheckIn.module.css";
 
@@ -14,73 +14,18 @@ function fmtKcal(n) {
   return n >= 0 ? `+${Math.abs(n)}` : `−${Math.abs(n)}`;
 }
 
-const inUnit = (kg, unit) => (unit === "lbs" ? kg / 0.453592 : kg);
-
 export default function CheckIn({ form, results, weighedAt, userId, onApplyRecalibration }) {
-  const [open,      setOpen]      = useState(false);
-  const [newWeight, setNewWeight] = useState("");
-  const [calc,      setCalc]      = useState(null);
-  const [applied,   setApplied]   = useState(false);
-  const [error,     setError]     = useState("");
-  const [history,   setHistory]   = useState(null); // null until loaded
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt,   setAttempt]   = useState(0);
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setLoadFailed(false);
-    loadCheckins(userId).then(
-      (h) => { if (!cancelled) setHistory(h); },
-      (e) => { console.error(e); if (!cancelled) setLoadFailed(true); },
-    );
-    return () => { cancelled = true; };
-  }, [open, userId, attempt]);
-
-  const unit      = form.weightUnit;
-  const checkins  = history ?? [];
-  const last      = getLastWeighIn(form, weighedAt, checkins);
-  const lastShown = Math.round(inUnit(last.kg, unit) * 10) / 10;
+  const [open, setOpen] = useState(false);
+  const {
+    unit, history, loadFailed, last, lastShown, weight, calc, applied, error,
+    changeWeight, retry, redo, submit, apply,
+  } = useCheckIn({ form, results, weighedAt, userId, active: open, onApply: onApplyRecalibration });
+  const checkins = history ?? [];
   const nextDate  = dateLabel(new Date(weighedAt).setDate(new Date(weighedAt).getDate() + MIN_DAYS));
 
   const describeOffset = (offset) =>
     offset === 0 ? "maintenance target" : `${fmtKcal(offset)} kcal ${offset < 0 ? "deficit" : "surplus"}`;
   const offsetLabel = describeOffset(results.targetCals - results.tdee);
-
-  const handleSubmit = () => {
-    const val = parseFloat(newWeight);
-    if (!val || val <= 0) { setError("Enter your current weight."); return; }
-    const newKg = toKg(val, unit);
-    if (isUnlikelyChange(newKg - last.kg, last.days)) {
-      setError(`That's a big change since ${lastShown} ${unit}. Double-check your value.`);
-      return;
-    }
-    setError("");
-    setApplied(false);
-    setCalc({ ...recalibrate(form, results, newKg, last), weightVal: val });
-  };
-
-  const handleApply = async () => {
-    if (!calc) return;
-    setApplied(true);
-    onApplyRecalibration(calc.weightVal, calc.updated);
-    const entry = {
-      date:           dateLabel(Date.now()),
-      weightVal:      calc.weightVal,
-      unit,
-      actualChangeKg: calc.actualChangeKg,
-      realTDEE:       calc.realTDEE,
-      adjustedTarget: calc.updated.targetCals,
-      tdeeDiff:       calc.tdeeDiff,
-    };
-    if (!(await saveCheckin(userId, entry))) {
-      setError("Your target is updated, but this check-in couldn't be added to your history.");
-      return;
-    }
-    setHistory((h) => [{ id: `new-${Date.now()}`, ...entry }, ...h]);
-  };
-
-  const handleRedo = () => { setCalc(null); setNewWeight(""); setError(""); };
 
   return (
     <div className={styles.wrap}>
@@ -101,7 +46,7 @@ export default function CheckIn({ form, results, weighedAt, userId, onApplyRecal
 
           {/* ── Input panel ── */}
           {loadFailed && !history ? (
-            <LoadError what="your check-ins" onRetry={() => setAttempt((n) => n + 1)} />
+            <LoadError what="your check-ins" onRetry={retry} />
           ) : !history ? (
             <p>Loading…</p>
           ) : !calc && last.days < MIN_DAYS ? (
@@ -124,7 +69,7 @@ export default function CheckIn({ form, results, weighedAt, userId, onApplyRecal
               <div className={styles.expectRow}>
                 <span>At your {offsetLabel}, expect</span>
                 <span className={styles.expectVal}>
-                  {fmt(inUnit(((results.targetCals - results.tdee) * last.days) / 7700, unit))} {unit} over {last.days} days
+                  {fmt(fromKg(((results.targetCals - results.tdee) * last.days) / 7700, unit))} {unit} over {last.days} days
                 </span>
               </div>
 
@@ -139,13 +84,13 @@ export default function CheckIn({ form, results, weighedAt, userId, onApplyRecal
                     <input
                       type="number"
                       placeholder={String(lastShown)}
-                      value={newWeight}
-                      onChange={(e) => { setNewWeight(e.target.value); setError(""); }}
+                      value={weight}
+                      onChange={(e) => changeWeight(e.target.value)}
                       className={styles.input}
                     />
                     <span className={styles.inputUnit}>{unit}</span>
                   </div>
-                  <button className={`btn btn-primary ${styles.btn}`} onClick={handleSubmit}>
+                  <button className={`btn btn-primary ${styles.btn}`} onClick={submit}>
                     Calculate →
                   </button>
                 </div>
@@ -166,11 +111,11 @@ export default function CheckIn({ form, results, weighedAt, userId, onApplyRecal
                   </div>
                   <div className={styles.workingRow}>
                     <span>Expected change</span>
-                    <span>{fmt(inUnit(calc.expectedChangeKg, unit))} {unit} at your {describeOffset(calc.oldTarget - calc.oldTDEE)}</span>
+                    <span>{fmt(fromKg(calc.expectedChangeKg, unit))} {unit} at your {describeOffset(calc.oldTarget - calc.oldTDEE)}</span>
                   </div>
                   <div className={styles.workingRow}>
                     <span>Actual change</span>
-                    <span className={styles.orange}><strong>{fmt(inUnit(calc.actualChangeKg, unit))} {unit}</strong></span>
+                    <span className={styles.orange}><strong>{fmt(fromKg(calc.actualChangeKg, unit))} {unit}</strong></span>
                   </div>
                   <div className={`${styles.workingRow} ${styles.workingCalc}`}>
                     <span>Real deficit/surplus</span>
@@ -207,12 +152,7 @@ export default function CheckIn({ form, results, weighedAt, userId, onApplyRecal
                 <div className={styles.newTargetLabel}>New daily target ({describeOffset(calc.updated.targetCals - calc.updated.tdee)})</div>
                 <div className={styles.newTargetNum}>{calc.updated.targetCals.toLocaleString()} <span>kcal / day</span></div>
                 <p className={styles.newTargetNote}>
-                  {calc.tdeeDiff === 0
-                    ? "Your estimate was accurate. Keep going — no adjustment needed."
-                    : `Your weight suggests you burn ${Math.abs(calc.tdeeDiff)} kcal ${calc.tdeeDiff < 0 ? "less" : "more"} a day than we thought.`}
-                  {calc.capped && ` One weigh-in can be off, so we change your numbers by at most ${MAX_STEP} kcal at a time.`}
-                  {calc.updated.calorieLimit === "underweight" && " You're below the healthy weight range for your height, so this holds your weight."}
-                  {calc.updated.calorieLimit === "minimum" && " We've stopped at your lowest safe target."}
+                  {explainCheckIn(calc)}
                 </p>
                 <p className={styles.noiseWarning}>
                   ⚠ A short stretch of data includes water-weight noise. If this adjustment feels large, do another check-in next week before changing your diet.
@@ -224,14 +164,14 @@ export default function CheckIn({ form, results, weighedAt, userId, onApplyRecal
                   ✓ Target updated to {calc.updated.targetCals} kcal
                 </div>
               ) : (
-                <button className={`btn btn-primary ${styles.applyBtn}`} onClick={handleApply}>
+                <button className={`btn btn-primary ${styles.applyBtn}`} onClick={apply}>
                   Apply — update my target to {calc.updated.targetCals} kcal
                 </button>
               )}
 
               {error && <div className={styles.err}>{error}</div>}
               {!applied && (
-                <button className={`btn btn-ghost ${styles.redo}`} onClick={handleRedo}>
+                <button className={`btn btn-ghost ${styles.redo}`} onClick={redo}>
                   ← Re-enter weight
                 </button>
               )}

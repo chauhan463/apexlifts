@@ -5,6 +5,8 @@ import { GOAL_ADJUSTMENTS } from "../constants";
 export const toKg = (value, unit) =>
   unit === "kg" ? +value : +value * 0.453592;
 
+export const fromKg = (kg, unit) => (unit === "lbs" ? kg / 0.453592 : kg);
+
 export const toCm = (value, unit) => {
   if (unit === "cm") return +value;
   const str = String(value).trim();

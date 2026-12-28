@@ -5,12 +5,17 @@ import DeficitBanner   from "./DeficitBanner";
 import DeficitStep     from "./DeficitStep";
 import ShareCard       from "./ShareCard";
 import MacroFoodGuide  from "./MacroFoodGuide";
-import BodyFat         from "../BodyFat";
 import CheckIn         from "./CheckIn";
 import styles          from "./Results.module.css";
 import { analyseGoalHistory, getMinimumCals, toUnit } from "../../utils/calculations";
 
-const TABS = ["Training", "Overview", "Nutrition", "Tools"];
+// Each tab and the page it lives on
+export const PLAN_TABS = {
+  plan: "Training",
+  "plan-overview": "Overview",
+  "plan-nutrition": "Nutrition",
+  "plan-tools": "Tools",
+};
 
 // Animates 0 → value on mount — makes the results reveal feel alive
 function useCountUp(target, duration = 700) {
@@ -56,12 +61,13 @@ export default function Results({
   onSaveAccount,
   onRestart,
   onApplyRecalibration,
-  onApplyBodyFat,
+  onEstimateBodyFat,
   onEditStats,
-  initialTab,
+  page,
+  onChangePage,
   isNew, // just finished the questions, so lead with the numbers
 }) {
-  const [tab, setTab] = useState(initialTab || (isNew ? "Overview" : "Training"));
+  const tab = PLAN_TABS[page];
   const [menuOpen, setMenuOpen] = useState(false);
   const { tdee, targetCals, proteinG, carbG, fatG } = results;
 
@@ -104,13 +110,13 @@ export default function Results({
 
       {/* ── Tabs ── */}
       <div className={styles.tabs}>
-        {TABS.map((t) => (
+        {Object.entries(PLAN_TABS).map(([id, t]) => (
           <button
             key={t}
             type="button"
             aria-pressed={tab === t}
             className={`${styles.tabBtn} ${tab === t ? styles.tabActive : ""}`}
-            onClick={() => setTab(t)}
+            onClick={() => onChangePage(id)}
           >
             {t}
           </button>
@@ -166,7 +172,7 @@ export default function Results({
           )}
 
           {isNew && (
-            <button type="button" className={`btn btn-primary ${styles.next}`} onClick={() => setTab("Training")}>
+            <button type="button" className={`btn btn-primary ${styles.next}`} onClick={() => onChangePage("plan")}>
               Next: my training days
             </button>
           )}
@@ -223,7 +229,9 @@ export default function Results({
           <hr className="divider" />
           <div className="section-label">Body fat estimate</div>
           {form.bodyFat && <p className={styles.explain}>Saved: about {form.bodyFat}%</p>}
-          <BodyFat form={form} useLabel="Use in my calories" onUse={onApplyBodyFat} />
+          <button type="button" className="btn btn-ghost" onClick={onEstimateBodyFat}>
+            {form.bodyFat ? "Estimate it again" : "Estimate my body fat"}
+          </button>
           <hr className="divider" />
           <ShareCard form={form} results={results} />
         </div>
