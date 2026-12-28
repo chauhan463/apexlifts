@@ -4,7 +4,13 @@ import {
   loadWorkoutLogs, todayISO, findLogForDate, findLastExerciseLog, saveWorkoutLog,
   isSetDone, hasSetData, toLoggedExercises, findSetAt, rowCount,
 } from "../utils/workoutLog";
+import {
+  getBests, setsBefore, findNewRecords, suggestWeight, getVolume, restSecondsFor, formatNumber,
+} from "../utils/strength";
+import { unlockSound } from "../utils/restSound";
 import MuscleMap from "./MuscleMap";
+import RestTimer from "./RestTimer";
+import WorkoutSummary from "./WorkoutSummary";
 import ShowMeHow from "./ShowMeHow";
 import styles from "./WorkoutLog.module.css";
 
@@ -29,6 +35,8 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   const [adding, setAdding]       = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [leaving, setLeaving]     = useState(false);
+  const [finished, setFinished]   = useState(false); // showing the summary
+  const [rest, setRest]           = useState(null);  // { id, seconds } while resting
   const lastQueued = useRef(null); // JSON of the ticked sets last loaded or sent for saving
   const pending    = useRef(null); // newest unsaved entry
   const saving     = useRef(null); // promise of the save in flight
@@ -39,7 +47,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
     (async () => {
       const plan = await loadPlan(userId, form.goal);
       const sess = getTodaysSession(plan, todayLabel);
-      const logs = await loadWorkoutLogs(userId);
+      const logs = await loadWorkoutLogs(userId, unit);
       const existing = findLogForDate(logs, iso);
 
       let initial = [];
@@ -53,7 +61,11 @@ export default function WorkoutLog({ profile, userId, onBack }) {
             [findSetAt(existingSets, i)].find((s) => s && hasSetData(s))
               ?? { reps: parsed.reps, weight: findSetAt(lastLog?.sets, i)?.weight ?? "", done: false }
           ));
-          return { name: parsed.name, target: `${parsed.sets}×${parsed.reps}`, lastLog, sets, custom: false };
+          return {
+            name: parsed.name, target: `${parsed.sets}×${parsed.reps}`, lastLog, sets, custom: false,
+            targetReps: parsed.reps,
+            suggestion: suggestWeight({ lastLog, targetSets: parsed.sets, targetReps: parsed.reps, unit, iso }),
+          };
         });
 
         // Carry over any ad-hoc exercises from a prior save of today's log —
@@ -73,7 +85,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
       }
 
       if (cancelled) return;
-      lastQueued.current = JSON.stringify(toLoggedExercises(initial));
+      lastQueued.current = JSON.stringify(toLoggedExercises(initial, unit));
       setLogs(logs);
       setSession(sess);
       setExercises(initial);
@@ -106,7 +118,7 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   // editing a set that isn't ticked stores nothing.
   useEffect(() => {
     if (lastQueued.current === null || !session) return;
-    const logged = toLoggedExercises(exercises);
+    const logged = toLoggedExercises(exercises, unit);
     const json = JSON.stringify(logged);
     if (json === lastQueued.current) return;
     lastQueued.current = json;
@@ -127,8 +139,33 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   // Let the last save land first, so the dashboard loads up-to-date data.
   const handleDone = async () => {
     setLeaving(true);
-    if (await flushSaves()) onBack();
-    else setLeaving(false);
+    const saved = await flushSaves();
+    setLeaving(false);
+    if (!saved) return;
+    if (!exercises.some((ex) => ex.sets.some(isSetDone))) { onBack(); return; }
+    setRest(null);
+    setFinished(true);
+    window.scrollTo(0, 0);
+  };
+
+  // Ticking a set starts the rest timer, unless it was the last one.
+  const toggleSet = (exIdx, setIdx) => {
+    const ex = exercises[exIdx];
+    const done = !isSetDone(ex.sets[setIdx]);
+    updateSet(exIdx, setIdx, "done", done);
+    if (!done) { setRest(null); return; }
+    unlockSound();
+    const setsLeft = exercises.reduce((n, e) => n + e.sets.filter((s) => !isSetDone(s)).length, 0) - 1;
+    const reps = ex.targetReps ?? Number(ex.sets[setIdx].reps);
+    setRest(setsLeft > 0 ? { id: Date.now(), seconds: restSecondsFor(reps) } : null);
+  };
+
+  // Fills the suggested weight into the sets still to do.
+  const applySuggestion = (exIdx) => {
+    setExercises((prev) => prev.map((ex, i) => i !== exIdx ? ex : {
+      ...ex,
+      sets: ex.sets.map((s) => isSetDone(s) ? s : { ...s, weight: ex.suggestion.weight }),
+    }));
   };
 
   const updateSet = (exIdx, setIdx, field, value) => {
@@ -187,6 +224,30 @@ export default function WorkoutLog({ profile, userId, onBack }) {
   const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0);
   const doneSets  = exercises.reduce((n, ex) => n + ex.sets.filter(isSetDone).length, 0);
 
+  const stats = exercises.map((ex) => {
+    const best = getBests(ex.name, setsBefore(logs, ex.name, iso));
+    return { best, records: findNewRecords(best, getBests(ex.name, ex.sets.filter(isSetDone)), unit) };
+  });
+
+  if (finished) {
+    const logged = toLoggedExercises(exercises);
+    const lastSame = logs.find((l) => l.date < iso && l.sessionName === session.session.name);
+    return (
+      <WorkoutSummary
+        sessionName={session.session.name}
+        doneSets={doneSets}
+        totalSets={totalSets}
+        exerciseCount={logged.length}
+        volume={getVolume(logged)}
+        lastVolume={lastSame ? getVolume(lastSame.exercises) : 0}
+        records={exercises.map((ex, i) => ({ name: ex.name, lines: stats[i].records })).filter((r) => r.lines.length > 0)}
+        unit={unit}
+        onContinue={() => setFinished(false)}
+        onDone={onBack}
+      />
+    );
+  }
+
   return (
     <div className={styles.wrap}>
       <div className={styles.head}>
@@ -224,6 +285,31 @@ export default function WorkoutLog({ profile, userId, onBack }) {
             </p>
           )}
 
+          {stats[exIdx].best?.weight > 0 && (
+            <p className={styles.best}>
+              Best: {formatNumber(stats[exIdx].best.weight)} {unit} × {stats[exIdx].best.weightReps}
+              {stats[exIdx].best.oneRM > 0 && ` · Estimated 1RM: ${formatNumber(stats[exIdx].best.oneRM)} ${unit}`}
+            </p>
+          )}
+
+          {ex.suggestion && ex.sets.some((s) => !isSetDone(s)) && (
+            <div className={styles.suggest}>
+              <p>
+                <strong>Try {formatNumber(ex.suggestion.weight)} {unit}.</strong> {ex.suggestion.reason}
+              </p>
+              {ex.sets.some((s) => !isSetDone(s) && Number(s.weight) !== ex.suggestion.weight) && (
+                <button
+                  type="button"
+                  className={styles.useBtn}
+                  onClick={() => applySuggestion(exIdx)}
+                  aria-label={`Use ${formatNumber(ex.suggestion.weight)} ${unit} for ${ex.name}`}
+                >
+                  Use
+                </button>
+              )}
+            </div>
+          )}
+
           <ShowMeHow name={ex.name} gender={form.gender} />
 
           <div className={styles.setGrid}>
@@ -252,12 +338,21 @@ export default function WorkoutLog({ profile, userId, onBack }) {
                   aria-pressed={isSetDone(s)}
                   aria-label={`${ex.name} set ${setIdx + 1} done`}
                   disabled={!(Number(s.reps) > 0)}
-                  onClick={() => updateSet(exIdx, setIdx, "done", !isSetDone(s))}
+                  onClick={() => toggleSet(exIdx, setIdx)}
                 >
                   ✓
                 </button>
               </div>
             ))}
+          </div>
+
+          <div role="status">
+            {stats[exIdx].records.length > 0 && (
+              <div className={styles.record}>
+                <strong>New record</strong>
+                {stats[exIdx].records.map((line) => <span key={line}>{line}</span>)}
+              </div>
+            )}
           </div>
 
           <div className={styles.setActions}>
@@ -308,6 +403,13 @@ export default function WorkoutLog({ profile, userId, onBack }) {
       <button className={`btn ${doneSets ? "btn-primary" : "btn-ghost"}`} onClick={handleDone} disabled={leaving}>
         {leaving ? "Saving…" : doneSets ? "Done for today →" : "← Dashboard"}
       </button>
+
+      {rest && (
+        <>
+          <div className={styles.restSpace} />
+          <RestTimer key={rest.id} seconds={rest.seconds} onClose={() => setRest(null)} />
+        </>
+      )}
     </div>
   );
 }

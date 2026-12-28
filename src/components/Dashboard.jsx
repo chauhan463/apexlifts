@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { getTodayLabel, loadPlan, getTodaysSession, findNextSession, parseExercise } from "../utils/trainingPlan";
 import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
 import { loadCheckins } from "../utils/checkins";
+import { getAllRecords, formatNumber } from "../utils/strength";
 import MuscleMap from "./MuscleMap";
 import styles from "./Dashboard.module.css";
 
@@ -59,6 +60,40 @@ function WeightSparkline({ checkins }) {
   );
 }
 
+const RECORDS_SHOWN = 5;
+
+function Records({ logs, unit }) {
+  const [showAll, setShowAll] = useState(false);
+  const records = getAllRecords(logs);
+  if (!records.length) return null;
+  const shown = showAll ? records : records.slice(0, RECORDS_SHOWN);
+
+  return (
+    <div className={`card ${styles.cardFull}`}>
+      <div className="section-label">Personal records</div>
+      <table className={styles.records}>
+        <thead>
+          <tr><th scope="col">Exercise</th><th scope="col">Best set</th><th scope="col">Est. 1RM</th></tr>
+        </thead>
+        <tbody>
+          {shown.map(({ name, best }) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td>{best.weight ? `${formatNumber(best.weight)} ${unit} × ${best.weightReps}` : `${best.reps} reps`}</td>
+              <td>{best.oneRM ? `${formatNumber(best.oneRM)} ${unit}` : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {records.length > RECORDS_SHOWN && (
+        <button type="button" className={`btn btn-ghost btn-sm ${styles.ctaFull}`} onClick={() => setShowAll(!showAll)}>
+          {showAll ? "Show fewer" : `Show all ${records.length}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function Dashboard({
   profile,
   userId,
@@ -89,7 +124,7 @@ export default function Dashboard({
     setLoading(true);
     Promise.all([
       loadPlan(userId, form.goal),
-      loadWorkoutLogs(userId),
+      loadWorkoutLogs(userId, form.weightUnit),
       loadCheckins(userId),
     ]).then(([p, logs, chks]) => {
       if (cancelled) return;
@@ -99,7 +134,7 @@ export default function Dashboard({
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [userId, form.goal]);
+  }, [userId, form.goal, form.weightUnit]);
 
   if (loading) {
     return (
@@ -308,6 +343,8 @@ export default function Dashboard({
               )}
             </div>
           </div>
+
+          <Records logs={workoutLogs} unit={form.weightUnit} />
         </div>
       </div>
 

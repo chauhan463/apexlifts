@@ -359,6 +359,25 @@
 .amber { color: var(--gold); }
 .muted { color: var(--muted2); }
 
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+.records th, .records td {
+  padding: 9px 0 9px 10px;
+  text-align: right;
+  font-weight: 500;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.records th:first-child { padding-left: 0; text-align: left; }
+.records thead th { padding-top: 0; font-size: 0.76rem; color: var(--muted2); }
+.records td { white-space: nowrap; }
+.records tbody tr:last-child > * { border-bottom: none; }
+.records + button { margin-top: 12px; }
+
 .emptyNote {
   color: var(--muted2);
   font-size: 0.84rem;

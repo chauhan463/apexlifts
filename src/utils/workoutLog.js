@@ -14,10 +14,10 @@ export function todayISO(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+// Only ticked sets count. Logs from before the tick button have no flag, and
+// that version saved the whole plan as soon as the screen was opened.
 export function isSetDone(set) {
-  if (!set) return false;
-  if (typeof set.done === "boolean") return set.done;
-  return Number(set.reps) > 0;
+  return set?.done === true;
 }
 
 export function hasSetData(set) {
@@ -34,10 +34,11 @@ export function findSetAt(sets, index) {
   return sets[index];
 }
 
-export function toLoggedExercises(exercises) {
+export function toLoggedExercises(exercises, unit) {
   return (exercises || [])
     .map((ex) => ({
       name: ex.name,
+      ...(unit && { unit }),
       sets: (ex.sets || []).filter(isSetDone).map((s) => ({
         reps: s.reps,
         weight: s.weight,
@@ -59,24 +60,52 @@ function rowToLog(row) {
   };
 }
 
-export async function loadWorkoutLogs(userId) {
+const MAX_LOGS = 1000; // years of training, so records cover the whole history
+
+function readLocalLogs(userId) {
+  try {
+    const raw = localStorage.getItem(localKey(userId));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function convertWeight(weight, from, to) {
+  const n = Number(weight);
+  if (!from || !to || from === to || !(n > 0)) return weight;
+  return Math.round((to === "lbs" ? n * 2.20462 : n * 0.453592) * 10) / 10;
+}
+
+// Keeps ticked sets only, drops logs left empty, and converts weights that
+// were logged in the other unit. Stored data is not changed.
+function cleanLogs(logs, unit) {
+  return logs
+    .map((log) => ({
+      ...log,
+      exercises: (log.exercises || [])
+        .map((ex) => ({
+          name: ex.name,
+          sets: (ex.sets || []).filter(isSetDone).map((s) => ({ ...s, weight: convertWeight(s.weight, ex.unit, unit) })),
+        }))
+        .filter((ex) => ex.sets.length > 0),
+    }))
+    .filter((log) => log.exercises.length > 0);
+}
+
+// Newest first, with weights in `unit`.
+export async function loadWorkoutLogs(userId, unit) {
   if (isLocalUser(userId)) {
-    try {
-      const raw = localStorage.getItem(localKey(userId));
-      const list = raw ? JSON.parse(raw) : [];
-      return list.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 30);
-    } catch {
-      return [];
-    }
+    return cleanLogs(readLocalLogs(userId).sort((a, b) => (a.date < b.date ? 1 : -1)), unit);
   }
   const { data, error } = await supabase
     .from("workout_logs")
     .select("*")
     .eq("user_id", userId)
     .order("date", { ascending: false })
-    .limit(30);
+    .limit(MAX_LOGS);
   if (error) { console.error("loadWorkoutLogs:", error.message); return []; }
-  return data.map(rowToLog);
+  return cleanLogs(data.map(rowToLog), unit);
 }
 
 export function findLogForDate(logs, iso) {
@@ -87,7 +116,7 @@ export function findLastExerciseLog(logs, exerciseName, beforeIso) {
   for (const log of logs) {
     if (log.date >= beforeIso) continue;
     const ex = log.exercises.find((e) => e.name === exerciseName);
-    if (ex) return { date: log.dateLabel, sets: ex.sets };
+    if (ex) return { date: log.dateLabel, iso: log.date, sets: ex.sets };
   }
   return null;
 }
@@ -96,8 +125,7 @@ export function findLastExerciseLog(logs, exerciseName, beforeIso) {
 export async function saveWorkoutLog(userId, entry) {
   if (isLocalUser(userId)) {
     try {
-      const existing = await loadWorkoutLogs(userId);
-      const next = [entry, ...existing.filter((l) => l.date !== entry.date)].slice(0, 30);
+      const next = [entry, ...readLocalLogs(userId).filter((l) => l.date !== entry.date)].slice(0, MAX_LOGS);
       localStorage.setItem(localKey(userId), JSON.stringify(next));
       return true;
     } catch {
