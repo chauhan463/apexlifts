@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
-import { loadPlan, getTodaysSession, parseExercise } from "../utils/trainingPlan";
-import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
+import { loadWorkoutLogs, todayISO } from "../utils/workoutLog";
 import { loadCheckins } from "../utils/checkins";
 import { getAllRecords, formatNumber } from "../utils/strength";
 import { countDoneSets } from "../utils/muscleMap";
 import LoadError from "./LoadError";
-import MuscleMap from "./MuscleMap";
+import WorkoutAnalysis from "./WorkoutAnalysis";
 import styles from "./Progress.module.css";
 
 function WeightSparkline({ checkins }) {
@@ -139,8 +138,8 @@ function BodyWeight({ checkins, onCheckIn }) {
 }
 
 export default function Progress({ profile, userId, onLogWorkout, onCheckIn }) {
-  const { goal, weightUnit } = profile.form;
-  const [data, setData] = useState(null); // { plan, logs, checkins } once loaded
+  const { weightUnit } = profile.form;
+  const [data, setData] = useState(null); // { logs, checkins } once loaded
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -148,17 +147,16 @@ export default function Progress({ profile, userId, onLogWorkout, onCheckIn }) {
     let cancelled = false;
     setLoadFailed(false);
     Promise.all([
-      loadPlan(userId, goal),
       loadWorkoutLogs(userId, weightUnit),
       loadCheckins(userId),
-    ]).then(([plan, logs, checkins]) => {
-      if (!cancelled) setData({ plan, logs, checkins });
+    ]).then(([logs, checkins]) => {
+      if (!cancelled) setData({ logs, checkins });
     }).catch((e) => {
       console.error(e);
       if (!cancelled) setLoadFailed(true);
     });
     return () => { cancelled = true; };
-  }, [userId, goal, weightUnit, attempt]);
+  }, [userId, weightUnit, attempt]);
 
   if (loadFailed) {
     return (
@@ -176,38 +174,28 @@ export default function Progress({ profile, userId, onLogWorkout, onCheckIn }) {
     );
   }
 
-  const { plan, logs, checkins } = data;
-  const iso = todayISO();
+  const { logs, checkins } = data;
 
   return (
     <div className={styles.wrap}>
       <h1 className={styles.title}>Progress</h1>
 
+      {logs.length === 0 ? (
+        <div className={`card ${styles.card}`}>
+          <p className={styles.note}>Finish your first workout to see the muscles you&apos;ve trained and your records here.</p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={onLogWorkout}>Go to workout</button>
+        </div>
+      ) : (
+        <WorkoutAnalysis logs={logs} iso={todayISO()} unit={weightUnit} />
+      )}
+
       <div className={styles.grid}>
         <div className={styles.col}>
-          {logs.length === 0 ? (
-            <div className={`card ${styles.card}`}>
-              <p className={styles.note}>Finish your first workout to see the muscles you&apos;ve trained and your records here.</p>
-              <button type="button" className="btn btn-primary btn-sm" onClick={onLogWorkout}>Go to workout</button>
-            </div>
-          ) : (
-            <div className={`card ${styles.card}`}>
-              <div className="section-label">Body map</div>
-              <MuscleMap
-                today={findLogForDate(logs, iso)?.exercises}
-                logs={logs}
-                iso={iso}
-                planned={getTodaysSession(plan)?.session.exercises.map(parseExercise)}
-                initialView="week"
-              />
-            </div>
-          )}
-        </div>
-
-        <div className={styles.col}>
           <Records logs={logs} unit={weightUnit} />
-          <BodyWeight checkins={checkins} onCheckIn={onCheckIn} />
           {logs.length > 0 && <RecentWorkouts logs={logs} />}
+        </div>
+        <div className={styles.col}>
+          <BodyWeight checkins={checkins} onCheckIn={onCheckIn} />
         </div>
       </div>
     </div>

@@ -311,6 +311,7 @@ export default function WorkoutLog({ profile, userId, onBack, onBuildPlan }) {
         lastVolume={lastSame ? getVolume(lastSame.exercises) : 0}
         records={exercises.map((ex, i) => ({ name: ex.name, lines: stats[i].records })).filter((r) => r.lines.length > 0)}
         unit={unit}
+        dateLabel={dateLabel}
         map={{ today: exercises, logs, iso }}
         onContinue={() => setFinished(false)}
         onDone={onBack}

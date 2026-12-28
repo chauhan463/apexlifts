@@ -40,33 +40,28 @@ export function Figure({ side, label, tiers }) {
 //   today:   today's exercises [{ name, sets: [...] }]; only done sets count
 //   logs:    saved workout logs, for the 7-day view
 //   iso:     today's date, YYYY-MM-DD
-//   planned: optional [{ name, sets: number }], shown until a set is done today
-export default function MuscleMap({ today, logs, iso, planned = [], initialView = "day" }) {
-  const [view, setView] = useState(initialView);
+export default function MuscleMap({ today, logs, iso }) {
+  const [view, setView] = useState("day");
   const isWeek = view === "week";
 
   const doneToday = countDoneSets(today).filter((ex) => ex.sets > 0);
-  const hasPlan = doneToday.length === 0 && planned.length > 0;
-  const showPlan = !isWeek && hasPlan;
 
   const totals = getMuscleSets(
-    isWeek ? [...countDoneSets(exercisesFromPastWeek(logs, iso)), ...doneToday]
-      : showPlan ? planned
-      : doneToday
+    isWeek ? [...countDoneSets(exercisesFromPastWeek(logs, iso)), ...doneToday] : doneToday
   );
   const steps = SHADE_STEPS[isWeek ? "week" : "day"];
   const tiers = Object.fromEntries(MUSCLES.map((m) => [m, tierForSets(totals[m], steps)]));
   const hit = MUSCLES.filter((m) => totals[m] > 0).sort((a, b) => totals[b] - totals[a]);
   const missed = MUSCLES.filter((m) => totals[m] === 0);
 
-  const verb = showPlan ? "Muscles in today's plan" : isWeek ? "Muscles trained in the last 7 days" : "Muscles trained today";
+  const verb = isWeek ? "Muscles trained in the last 7 days" : "Muscles trained today";
   const summary = `${verb}: ${hit.map((m) => MUSCLE_LABELS[m]).join(", ") || "none yet"}`;
 
   return (
     <div className={styles.wrap}>
       <div className={styles.switch} role="group" aria-label="Body map period">
         <button type="button" aria-pressed={!isWeek} onClick={() => setView("day")}>
-          {hasPlan ? "Today's plan" : "Today"}
+          Today
         </button>
         <button type="button" aria-pressed={isWeek} onClick={() => setView("week")}>
           Last 7 days

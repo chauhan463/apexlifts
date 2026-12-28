@@ -87,7 +87,7 @@ npm run dev
 src/
 ├── components/
 │   ├── Dashboard.jsx             # Returning-user home — today's workout, last 7 days, targets
-│   ├── Progress.jsx              # Body map, personal records, body weight, recent workouts
+│   ├── Progress.jsx              # 7/30/90-day analysis, personal records, body weight, recent workouts
 │   ├── WorkoutLog.jsx            # Sets/reps/weight logger for today's session
 │   ├── Intro.jsx                 # First-time landing screen
 │   ├── steps/

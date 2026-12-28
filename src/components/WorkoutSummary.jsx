@@ -1,9 +1,10 @@
 import { formatNumber } from "../utils/strength";
 import MuscleMap from "./MuscleMap";
+import ShareWorkout from "./ShareWorkout";
 import styles from "./WorkoutSummary.module.css";
 
 // Shown after "Done for today", once the workout is saved.
-export default function WorkoutSummary({ sessionName, doneSets, totalSets, exerciseCount, volume, lastVolume, records, unit, map, onContinue, onDone }) {
+export default function WorkoutSummary({ sessionName, doneSets, totalSets, exerciseCount, volume, lastVolume, records, unit, dateLabel, map, onContinue, onDone }) {
   // Only worth pointing out when it's more. A short session is still a session.
   const extra = lastVolume > 0 ? Math.round(volume - lastVolume) : 0;
 
@@ -42,6 +43,10 @@ export default function WorkoutSummary({ sessionName, doneSets, totalSets, exerc
       <div>
         <button type="button" className={`btn btn-primary ${styles.full}`} onClick={onDone}>Back to dashboard</button>
         <button type="button" className={`btn btn-ghost ${styles.full}`} onClick={onContinue}>Keep logging</button>
+      </div>
+
+      <div className="card">
+        <ShareWorkout sessionName={sessionName} dateLabel={dateLabel} exercises={map.today} logs={map.logs} iso={map.iso} unit={unit} />
       </div>
 
       <div className="card">

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { getTodayLabel, loadPlan, findSessionForToday, findNextSession } from "../utils/trainingPlan";
 import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
 import { MUSCLES, MUSCLE_LABELS, getMuscleSets, countDoneSets, logsFromPastWeek } from "../utils/muscleMap";
+import ShareWorkout from "./ShareWorkout";
 import LoadError from "./LoadError";
 import styles from "./Dashboard.module.css";
 
@@ -56,6 +57,7 @@ export default function Dashboard({
 
   const [loading, setLoading]         = useState(true);
   const [loadFailed, setLoadFailed]   = useState(false);
+  const [sharing, setSharing]         = useState(false);
   const [attempt, setAttempt]         = useState(0);
   const [plan, setPlan]               = useState(null);
   const [workoutLogs, setWorkoutLogs] = useState([]);
@@ -149,6 +151,23 @@ export default function Dashboard({
                 <button type="button" className={`btn ${todaysLog ? "btn-ghost" : "btn-primary"} ${styles.cta}`} onClick={onLogWorkout}>
                   {todaysLog ? "Open today's workout" : "Start workout"}
                 </button>
+                {todaysLog && (
+                  <button type="button" className={`btn btn-ghost ${styles.cta}`} aria-expanded={sharing} onClick={() => setSharing(!sharing)}>
+                    {sharing ? "Hide share card" : "Share today's workout"}
+                  </button>
+                )}
+                {todaysLog && sharing && (
+                  <div className={styles.share}>
+                    <ShareWorkout
+                      sessionName={todaysLog.sessionName}
+                      dateLabel={todaysLog.dateLabel}
+                      exercises={todaysLog.exercises}
+                      logs={workoutLogs}
+                      iso={todaysLog.date}
+                      unit={form.weightUnit}
+                    />
+                  </div>
+                )}
               </>
             )}
 
