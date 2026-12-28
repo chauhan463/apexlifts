@@ -91,7 +91,7 @@ export default function ExerciseSets({
             {lastLog && (
               <div>
                 <dt>Last time, {lastLog.date}</dt>
-                <dd>{lastLog.sets.map((s) => `${s.weight ? `${formatNumber(s.weight)} × ` : ""}${s.reps}`).join(", ")}</dd>
+                <dd>{lastLog.sets.map((s) => `${s.weight ? `${formatNumber(s.weight)} × ` : ""}${s.reps}${s.rpe ? ` (RPE ${s.rpe})` : ""}`).join(", ")}</dd>
               </div>
             )}
             {best?.weight > 0 && <div><dt>Best set</dt><dd>{formatNumber(best.weight)} {unit} × {best.weightReps}</dd></div>}

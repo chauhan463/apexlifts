@@ -1,7 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { getTodayLabel, loadPlan, findSessionForToday, findNextSession } from "../utils/trainingPlan";
 import { loadWorkoutLogs, findLogForDate, todayISO } from "../utils/workoutLog";
+import { ADULT_AGE } from "../utils/calculations";
 import { MUSCLES, MUSCLE_LABELS, getMuscleSets, countDoneSets, logsFromPastWeek } from "../utils/muscleMap";
+import { loadFood, deleteFood, saveFood } from "../utils/nutrition";
+import QuickLog from "./QuickLog";
+import FoodToday from "./FoodToday";
 import ShareWorkout from "./ShareWorkout";
 import LoadError from "./LoadError";
 import styles from "./Dashboard.module.css";
@@ -38,6 +42,9 @@ function WeekSummary({ logs, onViewProgress }) {
   );
 }
 
+// Off unless VITE_USE_GEMINI is "true" when the site is built. Quick Log then reads on the device.
+const GEMINI_ON = import.meta.env.VITE_USE_GEMINI === "true";
+
 export default function Dashboard({
   profile,
   userId,
@@ -55,6 +62,8 @@ export default function Dashboard({
     weekday: "long", day: "numeric", month: "long",
   });
 
+  const [food, setFood]               = useState(null); // today's entries, or null until loaded
+  const [foodFailed, setFoodFailed]   = useState(false);
   const [loading, setLoading]         = useState(true);
   const [loadFailed, setLoadFailed]   = useState(false);
   const [sharing, setSharing]         = useState(false);
@@ -80,6 +89,20 @@ export default function Dashboard({
     });
     return () => { cancelled = true; };
   }, [userId, form.goal, form.weightUnit, attempt]);
+
+  const refreshFood = useCallback(() => {
+    setFoodFailed(false);
+    return loadFood(userId, todayISO()).then(setFood, (e) => { console.error(e); setFoodFailed(true); });
+  }, [userId]);
+  useEffect(() => { refreshFood(); }, [refreshFood]);
+
+  // Quick Log changed something: show it without the loading screen.
+  const refresh = async () => {
+    await Promise.all([
+      refreshFood(),
+      loadWorkoutLogs(userId, form.weightUnit).then(setWorkoutLogs, console.error),
+    ]);
+  };
 
   if (loadFailed) {
     return (
@@ -122,6 +145,16 @@ export default function Dashboard({
         <div className={styles.eyebrow}>{todayDate}</div>
         <h1 className={styles.greet}>{form.name ? `Hey ${form.name} 👋` : "Welcome back 👋"}</h1>
       </div>
+
+      <QuickLog
+        userId={userId}
+        unit={form.weightUnit}
+        goal={form.goal}
+        plan={plan}
+        // Google's terms don't allow Gemini for under-18s, and guests have no sign-in to check.
+        useAI={GEMINI_ON && !isDemo && !isGuest && parseInt(form.age) >= ADULT_AGE}
+        onChange={refresh}
+      />
 
       <div className={styles.grid}>
         <div className={styles.col}>
@@ -188,13 +221,14 @@ export default function Dashboard({
         <div className={styles.col}>
           {plan && <WeekSummary logs={workoutLogs} onViewProgress={onViewProgress} />}
 
-          <div className={`card ${styles.cardFull}`}>
-            <div className="section-label">Daily targets</div>
-            <dl className={styles.targets}>
-              <div><dt>Calories</dt><dd>{results.targetCals.toLocaleString()} <small>kcal</small></dd></div>
-              <div><dt>Protein</dt><dd>{results.proteinG.toLocaleString()} <small>g</small></dd></div>
-            </dl>
-          </div>
+          <FoodToday
+            targets={results}
+            entries={food}
+            failed={foodFailed}
+            onRetry={refreshFood}
+            onDelete={async (id) => { const ok = await deleteFood(userId, [id]); await refreshFood(); return ok; }}
+            onRestore={async (entry) => { const ok = await saveFood(userId, [entry]); await refreshFood(); return ok; }}
+          />
         </div>
       </div>
     </div>

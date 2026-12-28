@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FOODS, amountText, gramsIn, macrosFor } from "../../utils/foods";
 import styles from "./MacroFoodGuide.module.css";
 
 /**
@@ -39,6 +40,36 @@ function buildFoods(proteinG, carbG, fatG, isVeg) {
   return { protein, carbs, fats };
 }
 
+const STAPLES = FOODS.filter((food) => food.staple);
+
+// The same foods and figures Quick Log uses, for one usual serving.
+function Staples() {
+  return (
+    <div className={styles.section}>
+      <div className={styles.macroHeader}>
+        <span className={styles.macroName}>One serving</span>
+        <span className={styles.macroAmount}>protein · kcal</span>
+      </div>
+      <div className={styles.foods}>
+        {STAPLES.map((food) => {
+          const [qty, unit] = food.usual;
+          const grams = qty * gramsIn(food, unit);
+          const { kcal, protein, carbs, fat } = macrosFor(food, grams);
+          const size = amountText(qty, unit);
+          return (
+            <div className={styles.foodRow} key={food.name}>
+              <span className={styles.foodAmount}>{protein}g · {kcal}</span>
+              <span className={styles.foodName}>{food.name}, {size}</span>
+              <span className={styles.foodNote}>{unit === "g" ? "" : `${grams}g · `}{carbs}g carbs, {fat}g fat</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className={styles.caveat}>Typical figures. Home cooking varies, mostly with oil and ghee.</p>
+    </div>
+  );
+}
+
 const MacroSection = ({ color, label, grams, kcal, foods }) => (
   <div className={`${styles.section} ${styles[color]}`}>
     <div className={styles.macroHeader}>
@@ -59,34 +90,37 @@ const MacroSection = ({ color, label, grams, kcal, foods }) => (
 );
 
 export default function MacroFoodGuide({ proteinG, carbG, fatG }) {
-  const [isVeg, setIsVeg] = useState(false);
-  const foods = buildFoods(proteinG, carbG, fatG, isVeg);
+  const [filter, setFilter] = useState("nonveg"); // "nonveg" | "veg" | "indian"
+  const foods = buildFoods(proteinG, carbG, fatG, filter === "veg");
 
   return (
     <div className={styles.wrap}>
       <div className={styles.topRow}>
         <div className="section-label" style={{ marginBottom: 0, flex: 1 }}>
-          What {proteinG}g protein looks like
+          {filter === "indian" ? "Indian staples" : `What ${proteinG}g protein looks like`}
         </div>
         <div className={styles.toggle}>
-          <button
-            className={`${styles.toggleBtn} ${!isVeg ? styles.toggleActive : ""}`}
-            onClick={() => setIsVeg(false)}
-          >
-            🍗 Non-Veg
-          </button>
-          <button
-            className={`${styles.toggleBtn} ${isVeg ? styles.toggleActive : ""}`}
-            onClick={() => setIsVeg(true)}
-          >
-            🥦 Veg
-          </button>
+          {[["nonveg", "🍗 Non-veg"], ["veg", "🥦 Veg"], ["indian", "🫓 Indian staples"]].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={filter === id}
+              className={`${styles.toggleBtn} ${filter === id ? styles.toggleActive : ""}`}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <MacroSection color="p" label="Protein" grams={proteinG} kcal={proteinG * 4} foods={foods.protein} />
-      <MacroSection color="c" label="Carbs"   grams={carbG}    kcal={carbG * 4}    foods={foods.carbs}   />
-      <MacroSection color="f" label="Fats"    grams={fatG}     kcal={fatG * 9}     foods={foods.fats}    />
+      {filter === "indian" ? <Staples /> : (
+        <>
+          <MacroSection color="p" label="Protein" grams={proteinG} kcal={proteinG * 4} foods={foods.protein} />
+          <MacroSection color="c" label="Carbs"   grams={carbG}    kcal={carbG * 4}    foods={foods.carbs}   />
+          <MacroSection color="f" label="Fats"    grams={fatG}     kcal={fatG * 9}     foods={foods.fats}    />
+        </>
+      )}
     </div>
   );
 }

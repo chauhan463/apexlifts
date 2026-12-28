@@ -149,5 +149,14 @@ export function buildDemoSeed() {
   // Sort newest first
   workoutLogs.sort((a, b) => (a.date < b.date ? 1 : -1));
 
-  return { profile, plan, checkins, workoutLogs };
+  const food = (name, amount, kcal, protein, carbs, fat, i) => ({
+    id: `demo-f${i}`, date: isoDaysAgo(0), name, amount, kcal, protein, carbs, fat, source: "local", loggedAt: Date.now() - i * 60000,
+  });
+  const nutrition = [
+    food("Whey protein", "1 scoop", 125, 24.9, 3, 1.5, 1),
+    food("Roti", "2 pieces", 236, 7.2, 45.6, 2.8, 2),
+    food("Whole eggs", "3 pieces", 215, 18.9, 1.1, 14.3, 3),
+  ];
+
+  return { profile, plan, checkins, workoutLogs, nutrition };
 }

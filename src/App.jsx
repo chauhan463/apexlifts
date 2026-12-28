@@ -201,6 +201,7 @@ export default function App() {
     localStorage.setItem(`apexlifts_plan_${DEMO_USER_ID}`, JSON.stringify(seed.plan));
     localStorage.setItem(`apexlifts_logs_${DEMO_USER_ID}`, JSON.stringify(seed.workoutLogs));
     localStorage.setItem(`apexlifts_checkins_${DEMO_USER_ID}`, JSON.stringify(seed.checkins));
+    localStorage.setItem(`apexlifts_nutrition_${DEMO_USER_ID}`, JSON.stringify(seed.nutrition));
 
     // Also keep helper imports active for demo updates
     void savePlan; void saveWorkoutLog; void saveCheckin;

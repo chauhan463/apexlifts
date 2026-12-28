@@ -24,7 +24,7 @@ Pick your available days and get a weekly split chosen to hit each muscle group 
 Log actual sets, reps, and weight for today's session. Tick each set off as you finish it: only ticked sets are saved and light up the muscle map. Auto-saves as you go, shows what you lifted last time per exercise, and pre-fills weight from your last session so progressive overload doesn't mean retyping everything.
 
 **6. Macro food guide**
-Translates your gram targets into real food amounts. Supports vegetarian and non-vegetarian modes.
+Translates your gram targets into real food amounts. Supports vegetarian and non-vegetarian modes, plus a list of Indian staples.
 
 **7. Diet gap analyser**
 Enter what you're currently eating — get a specific, honest assessment of what needs to change.
@@ -35,21 +35,16 @@ After a week, enter your new weight. The app back-calculates your real TDEE from
 **9. Session persistence**
 Leave mid-way and come back — your progress is saved locally.
 
+**10. Quick log**
+Type or say "2 roti, 1 katori dal" or "3x10 incline db press 22.5kg rpe 8", check what was understood, and save. Food fills the calorie and macro bars on Home; sets join today's workout. It reads entries on the device, or with Gemini for signed-in adults if you turn it on.
+
 ---
 
 ## Storage
 
-Everything is client-side only, in `localStorage`. There's no backend, no account, no sync:
+Signed-in people's data is in Supabase, where row-level security limits each person to their own rows: `profiles`, `training_plans`, `workout_logs`, `checkins` and `nutrition_logs`.
 
-| Key | What it holds |
-|---|---|
-| `apexlifts_profile` | Your last completed blueprint (form answers + calculated results) — this is what lets you land on the dashboard instead of redoing the wizard |
-| `apexlifts_plan` | Your built weekly training split |
-| `apexlifts_logs` | Logged workouts — sets/reps/weight per exercise, most recent 30 |
-| `apexlifts_checkins` | 7-day check-in history (weight + recalibrated TDEE), most recent 12 |
-| `apexlifts_session` | In-progress wizard answers, so you can resume if you leave mid-way |
-
-Practical implications: clearing browser data (or private/incognito mode) wipes all of it, there's no cross-device access, and there's no backup if the device is lost. If you need real persistence — sync, backup, multiple devices — that requires an actual backend, which this intentionally doesn't have.
+Guests' data stays in `localStorage` (`apexlifts_<name>_guest`) and moves into their account when they sign in. Until then, clearing browser data wipes it.
 
 ---
 
@@ -60,7 +55,7 @@ Practical implications: clearing browser data (or private/incognito mode) wipes 
 | Framework | React 18 (Vite) |
 | Styling | CSS Modules |
 | Fonts | Syne (headings/display) + DM Sans (body) |
-| Storage | localStorage only — no backend, no database |
+| Storage | Supabase for accounts, `localStorage` for guests |
 | Deployment | Vercel |
 
 ---
@@ -78,6 +73,18 @@ npm install
 # 3. Run
 npm run dev
 ```
+
+### Quick log with Gemini (optional)
+
+Set these in Vercel under Settings → Environment Variables, then redeploy. Never commit the key.
+
+| Variable | What it does |
+|---|---|
+| `VITE_USE_GEMINI` | Set to `true` to turn Gemini on. It is off by default. |
+| `GEMINI_API_KEY` | Lets `api/parse-log.js` read entries with Gemini. Without it, entries are read on the device. |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.5-flash-lite`. |
+
+`npm run dev` doesn't run the function, so entries are read on the device locally.
 
 ---
 

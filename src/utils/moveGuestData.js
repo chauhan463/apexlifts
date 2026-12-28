@@ -3,6 +3,7 @@ import { saveProfile, isAccountEmpty } from "./profile";
 import { savePlan } from "./trainingPlan";
 import { saveWorkoutLog } from "./workoutLog";
 import { saveCheckin } from "./checkins";
+import { saveFood } from "./nutrition";
 
 const key = (name) => `apexlifts_${name}_${GUEST_USER_ID}`;
 
@@ -29,6 +30,8 @@ async function move(userId) {
 
   let ok = await moveList("logs", (log) => saveWorkoutLog(userId, { ...log, loggedAt: log.loggedAt || Date.now() }));
   ok = (await moveList("checkins", (checkin) => saveCheckin(userId, checkin))) && ok;
+
+  ok = (await moveList("nutrition", (entry) => saveFood(userId, [entry]))) && ok;
 
   const plan = read("plan");
   if (plan) {

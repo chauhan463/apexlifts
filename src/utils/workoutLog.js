@@ -41,7 +41,7 @@ export function toLoggedExercises(exercises, unit) {
       name: ex.name,
       ...(unit && { unit }),
       sets: (ex.sets || [])
-        .map((s, idx) => ({ reps: s.reps, weight: s.weight, done: s.done, idx }))
+        .map((s, idx) => ({ reps: s.reps, weight: s.weight, done: s.done, idx, ...(s.rpe && { rpe: s.rpe }) }))
         .filter(isSetDone),
     }))
     .filter((ex) => ex.sets.length > 0);
